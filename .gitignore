@@ -1,0 +1,50 @@
+# ==============================================================================
+# 🛡️ GITIGNORE — ANDROBOT AI SUITE
+# Protege credenciales, binarios pesados, caché y artefactos temporales
+# ==============================================================================
+
+# --- Archivos de Entorno y Secretos ---
+.env
+.env.local
+.env.*.local
+*.secret
+*.pem
+*.key
+
+# --- Binarios de Gran Tamaño (37+ MB) ---
+# Descargar o compilar según la plataforma (arduino-cli se instala vía script en Linux ARM64)
+arduino-cli.exe
+arduino-cli
+
+# --- Caché de Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# --- Registros y Logs ---
+*.log
+androbot.log
+/tmp/androbot*
+*.lock
+
+# --- Entornos Virtuales ---
+venv/
+env/
+.venv/
+ENV/
+
+# --- IDEs y Editores de Código ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.project
+.settings/
+
+# --- Archivos del Sistema Operativo ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini

@@ -1,0 +1,9 @@
+{
+  "centinela_activo": true,
+  "telegram_token": "",
+  "telegram_chat_id": "",
+  "telegram_nombre_chat": "",
+  "presencia_ahorro": false,
+  "presencia_saludo": true,
+  "smarthome_custom": []
+}
