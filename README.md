@@ -16,11 +16,16 @@
 
 ---
 
-## 📖 COMPREHENSIVE ENGINEERING DOSSIER
+## 📚 SUITE MAESTRA DE DOCUMENTACIÓN (3 PILARES)
 > [!IMPORTANT]
-> This repository is backed by an **encyclopedic 680+ line Engineering & Architecture Dossier** detailing mathematical modeling, circuit schematics, power budgets, benchmark comparisons with state-of-the-art commercial solutions, STRIDE threat matrices, Big-O algorithmic complexity analysis, and live jury defense scripts.
->
-> 👉 **[Read the Full Technical Dossier in DOCUMENTACION.md](DOCUMENTACION.md)**
+> Para cumplir con los más altos estándares de ingeniería de software y evaluación académica, la documentación de este proyecto está dividida formalmente en tres tipos de documentos especializados, respaldados por un dossier técnico integral:
+
+| Tipo de Documento | Archivo | Audiencia | Contenido Principal |
+| :--- | :--- | :--- | :--- |
+| **🛠️ Documentación Técnica** | [**`DOCUMENTACION_TECNICA.md`**](DOCUMENTACION_TECNICA.md) | Desarrolladores & Arquitectos | Arquitectura interna, código fuente, diseño electrónico, IPC/RPC, sockets, esquemas JSON y análisis Big-O. |
+| **📋 Documentación Funcional** | [**`DOCUMENTACION_FUNCIONAL.md`**](DOCUMENTACION_FUNCIONAL.md) | Evaluadores & Clientes | Requisitos (RF/RNF), reglas de negocio, matriz de trazabilidad y especificación de Casos de Uso (CU-01 a CU-08). |
+| **📖 Manual de Usuario** | [**`MANUAL_DE_USUARIO.md`**](MANUAL_DE_USUARIO.md) | Usuarios Finales & Operadores | Puesta en marcha rápida, recorrido por el Dashboard HDMI, catálogo de comandos de voz, tutoriales y FAQ. |
+| **🎓 Dossier Académico Integral** | [**`DOCUMENTACION.md`**](DOCUMENTACION.md) | Jurado Evaluador & Tesis | Dossier enciclopédico consolidado (680+ líneas) con modelado matemático, benchmarking, STRIDE y guion de defensa. |
 
 ---
 
@@ -118,7 +123,10 @@ androbot-ai-suite/
 ├── agente_androbot.py            # Master Python orchestrator (Voice, AI, Vision, IDS, Web UI, IPC)
 ├── app.yaml                      # Local application descriptor and port manifest (:5001)
 ├── config_suite_unoq.json        # Persistent configuration file (Sentinel, Telegram alerts, presets)
-├── DOCUMENTACION.md              # Encyclopedic engineering & architecture dossier (680+ lines)
+├── DOCUMENTACION_TECNICA.md      # 🛠️ Technical Documentation (Architecture, IPC, Code, Hardware, Big-O)
+├── DOCUMENTACION_FUNCIONAL.md    # 📋 Functional Documentation (Requirements, Business Rules, Use Cases)
+├── MANUAL_DE_USUARIO.md          # 📖 End-User Manual (Setup, Voice Commands, HDMI Dashboard, FAQ)
+├── DOCUMENTACION.md              # 🎓 Comprehensive Master Dossier (680+ lines academic benchmark)
 ├── instalar_autonomo_unoq.sh     # Automated Linux ARM64 deployment & Systemd daemon installer
 ├── requirements.txt              # Tailored Python pip dependencies for ARM64 and x86_64
 ├── .env.example                  # Clean template for API keys and environment variables
