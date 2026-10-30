@@ -374,33 +374,300 @@ def beep_aviso(frecuencia=800, duracion=120):
             pass
 
 # ==========================================
-# 🔊 SÍNTESIS DE VOZ EN ESPAÑOL (WINDOWS + LINUX UNO Q)
+# 🔊 SÍNTESIS DE VOZ MULTI-IDIOMA (ARDUINO UNO Q / LINUX + WINDOWS)
 # ==========================================
-def _reproducir_archivo_audio_linux(ruta_audio):
-    """Reproduce un archivo de audio en Linux por el altavoz USB."""
-    reproductores = [
-        ["mpv", "--no-video", "--really-quiet", ruta_audio],
-        ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", ruta_audio],
-        ["mpg123", "-q", ruta_audio],
-        ["paplay", ruta_audio],
-        ["aplay", "-q", ruta_audio],
-    ]
-    for cmd_rep in reproductores:
-        if shutil.which(cmd_rep[0]):
-            try:
-                res = subprocess.run(cmd_rep, timeout=25)
-                if res.returncode == 0:
+VOCES_EDGE_TTS = {
+    "es": "es-MX-DaliaNeural",
+    "ja": "ja-JP-NanamiNeural",
+    "en": "en-US-JennyNeural",
+    "fr": "fr-FR-DeniseNeural",
+    "de": "de-DE-KatjaNeural",
+    "it": "it-IT-ElsaNeural",
+    "pt": "pt-BR-FranciscaNeural",
+    "ru": "ru-RU-SvetlanaNeural",
+    "zh": "zh-CN-XiaoxiaoNeural",
+    "ko": "ko-KR-SunHiNeural",
+}
+
+LANG_GOOGLE_TTS = {
+    "es": "es-MX",
+    "ja": "ja",
+    "en": "en",
+    "fr": "fr",
+    "de": "de",
+    "it": "it",
+    "pt": "pt",
+    "ru": "ru",
+    "zh": "zh-CN",
+    "ko": "ko",
+}
+
+LANG_ESPEAK = {
+    "es": ["es-419", "es"],
+    "ja": ["ja"],
+    "en": ["en-us", "en"],
+    "fr": ["fr"],
+    "de": ["de"],
+    "it": ["it"],
+    "pt": ["pt-br", "pt"],
+    "ru": ["ru"],
+    "zh": ["zh"],
+    "ko": ["ko"],
+}
+
+def _reproducir_archivo_audio(ruta_audio):
+    """Reproduce un archivo de audio por el altavoz USB en Arduino UNO Q (Linux) o Windows."""
+    if ES_LINUX:
+        reproductores = [
+            ["mpv", "--no-video", "--really-quiet", ruta_audio],
+            ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", ruta_audio],
+            ["mpg123", "-q", ruta_audio],
+            ["paplay", ruta_audio],
+            ["aplay", "-q", ruta_audio],
+        ]
+        for cmd_rep in reproductores:
+            if shutil.which(cmd_rep[0]):
+                try:
+                    res = subprocess.run(cmd_rep, timeout=25)
+                    if res.returncode == 0:
+                        return True
+                except Exception:
+                    continue
+        return False
+    else:
+        # En Windows: mpv, ffplay o PowerShell MediaPlayer
+        for rep in ["mpv", "ffplay"]:
+            if shutil.which(rep):
+                try:
+                    cmd_w = [rep, "-nodisp", "-autoexit", "-loglevel", "quiet", ruta_audio] if rep == "ffplay" else [rep, "--no-video", "--really-quiet", ruta_audio]
+                    res = subprocess.run(cmd_w, timeout=25)
+                    if res.returncode == 0:
+                        return True
+                except Exception:
+                    pass
+        try:
+            ruta_norm = os.path.abspath(ruta_audio).replace("\\", "/")
+            cmd_ps = [
+                "powershell", "-NoProfile", "-NonInteractive", "-Command",
+                f"Add-Type -AssemblyName PresentationCore; $m = New-Object System.Windows.Media.MediaPlayer; $m.Open([System.Uri]'{ruta_norm}'); $m.Play(); Start-Sleep -Milliseconds 600; $limite = 0; while ($limite -lt 40 -and $m.NaturalDuration.HasTimeSpan -and ($m.Position -lt $m.NaturalDuration.TimeSpan)) {{ Start-Sleep -Milliseconds 150; $limite += 1 }}"
+            ]
+            subprocess.run(cmd_ps, timeout=15, capture_output=True)
+            return True
+        except Exception:
+            return False
+
+_reproducir_archivo_audio_linux = _reproducir_archivo_audio
+
+def _segmentar_texto_multilingue(texto):
+    """
+    Divide el texto en segmentos según el idioma (ej. español 'es' y japonés 'ja', inglés 'en', etc.)
+    para que la bocina USB del Arduino UNO Q pronuncie cada fragmento con la voz nativa correspondiente.
+    """
+    texto = texto.strip()
+    if not texto:
+        return []
+
+    # Detectar fragmentos en japonés: Hiragana, Katakana, o Kanji
+    patron_ja = re.compile(r"[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]+(?:[、。・\s]+[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]+)*[、。！？]?")
+    # Coreano: Hangul
+    patron_ko = re.compile(r"[\uac00-\ud7af]+(?:[\s]+[\uac00-\ud7af]+)*")
+    # Ruso / Cirílico
+    patron_ru = re.compile(r"[\u0400-\u04ff]+(?:[\s]+[\u0400-\u04ff]+)*")
+
+    # Caso 1: Contiene caracteres japoneses
+    if patron_ja.search(texto):
+        segmentos = []
+        ultimo_idx = 0
+        for m in patron_ja.finditer(texto):
+            ini, fin = m.span()
+            if ini > ultimo_idx:
+                frag_es = texto[ultimo_idx:ini].strip()
+                frag_es = re.sub(r"[\(\[\{'\"]+$", "", frag_es).strip(" :,-")
+                if frag_es:
+                    segmentos.append((frag_es, "es"))
+            frag_ja = m.group(0).strip(" ()\"'[]")
+            if frag_ja:
+                segmentos.append((frag_ja, "ja"))
+            ultimo_idx = fin
+        if ultimo_idx < len(texto):
+            frag_es = texto[ultimo_idx:].strip()
+            frag_es = re.sub(r"^[\)\]\}'\"]+", "", frag_es).strip(" :,-")
+            if frag_es:
+                segmentos.append((frag_es, "es"))
+        return segmentos
+
+    # Caso 2: Contiene caracteres coreanos
+    if patron_ko.search(texto):
+        segmentos = []
+        ultimo_idx = 0
+        for m in patron_ko.finditer(texto):
+            ini, fin = m.span()
+            if ini > ultimo_idx:
+                frag_es = texto[ultimo_idx:ini].strip()
+                frag_es = re.sub(r"[\(\[\{'\"]+$", "", frag_es).strip(" :,-")
+                if frag_es:
+                    segmentos.append((frag_es, "es"))
+            frag_ko = m.group(0).strip(" ()\"'[]")
+            if frag_ko:
+                segmentos.append((frag_ko, "ko"))
+            ultimo_idx = fin
+        if ultimo_idx < len(texto):
+            frag_es = texto[ultimo_idx:].strip()
+            frag_es = re.sub(r"^[\)\]\}'\"]+", "", frag_es).strip(" :,-")
+            if frag_es:
+                segmentos.append((frag_es, "es"))
+        return segmentos
+
+    # Caso 3: Contiene caracteres en cirílico / ruso
+    if patron_ru.search(texto):
+        segmentos = []
+        ultimo_idx = 0
+        for m in patron_ru.finditer(texto):
+            ini, fin = m.span()
+            if ini > ultimo_idx:
+                frag_es = texto[ultimo_idx:ini].strip()
+                frag_es = re.sub(r"[\(\[\{'\"]+$", "", frag_es).strip(" :,-")
+                if frag_es:
+                    segmentos.append((frag_es, "es"))
+            frag_ru = m.group(0).strip(" ()\"'[]")
+            if frag_ru:
+                segmentos.append((frag_ru, "ru"))
+            ultimo_idx = fin
+        if ultimo_idx < len(texto):
+            frag_es = texto[ultimo_idx:].strip()
+            frag_es = re.sub(r"^[\)\]\}'\"]+", "", frag_es).strip(" :,-")
+            if frag_es:
+                segmentos.append((frag_es, "es"))
+        return segmentos
+
+    # Caso 4: Detección de traducción a inglés explicada en español
+    m_en = re.search(r"^(.*?)(?:en inglés|in english)\s*(?:se dice|es)?\s*[:\"'«]?\s*([a-zA-Z\s,?!'\.]+)(.*)$", texto, flags=re.IGNORECASE)
+    if m_en:
+        prefijo = (m_en.group(1) + " en inglés se dice:").strip(" :,-")
+        frase_en = m_en.group(2).strip(" \"'«»()[]")
+        sufijo = m_en.group(3).strip(" \"'()[]:,-")
+        if frase_en and len(frase_en.split()) >= 1 and any(c.isalpha() for c in frase_en):
+            segs = []
+            if prefijo:
+                segs.append((prefijo, "es"))
+            segs.append((frase_en, "en"))
+            if sufijo:
+                segs.append((sufijo, "es"))
+            return segs
+
+    # Por defecto: todo el texto se sintetiza en español
+    return [(texto, "es")]
+
+def _sintetizar_segmento(texto_seg, lang="es"):
+    """
+    Sintetiza un segmento individual en su idioma objetivo mediante SAPI, edge-tts, Google TTS o espeak-ng.
+    """
+    if not texto_seg or not texto_seg.strip():
+        return False
+
+    texto_limpio_seg = re.sub(r"[*_`#~<>]", "", str(texto_seg)).strip()
+    if not texto_limpio_seg:
+        return False
+
+    # 1. Intento nativo en Windows (SAPI.SpVoice con voz del idioma correspondiente)
+    if ES_WINDOWS:
+        try:
+            import pythoncom  # type: ignore
+            pythoncom.CoInitialize()
+            import win32com.client  # type: ignore
+            speaker = win32com.client.Dispatch("SAPI.SpVoice")
+            voces = speaker.GetVoices()
+            voz_sel = None
+            for i in range(voces.Count):
+                desc = voces.Item(i).GetDescription().lower()
+                if lang == "es" and any(k in desc for k in ("sabina", "mexico", "spanish", "español", "helena", "raul")):
+                    voz_sel = voces.Item(i)
+                    break
+                elif lang == "ja" and any(k in desc for k in ("japanese", "haruka", "ichiro", "ayumi", "japan")):
+                    voz_sel = voces.Item(i)
+                    break
+                elif lang == "en" and any(k in desc for k in ("english", "zira", "david", "mark", "united states")):
+                    voz_sel = voces.Item(i)
+                    break
+            if voz_sel:
+                speaker.Voice = voz_sel
+                speaker.Rate = 1
+                speaker.Speak(texto_limpio_seg, 0)
+                pythoncom.CoUninitialize()
+                return True
+            pythoncom.CoUninitialize()
+        except Exception:
+            pass
+
+    # 2. Intento con edge-tts CLI (Voz neural Microsoft específica del idioma en Linux o Windows)
+    if shutil.which("edge-tts"):
+        try:
+            voz_neural = VOCES_EDGE_TTS.get(lang, "es-MX-DaliaNeural")
+            with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
+                ruta_mp3 = tf.name
+            subprocess.run(
+                ["edge-tts", "--voice", voz_neural, "--text", texto_limpio_seg, "--write-media", ruta_mp3],
+                capture_output=True, timeout=12
+            )
+            if os.path.isfile(ruta_mp3) and os.path.getsize(ruta_mp3) > 100:
+                ok = _reproducir_archivo_audio(ruta_mp3)
+                try:
+                    os.remove(ruta_mp3)
+                except Exception:
+                    pass
+                if ok:
                     return True
+        except Exception:
+            pass
+
+    # 3. Síntesis vía HTTP (Google Translate TTS con código de idioma dinámico)
+    try:
+        tl_code = LANG_GOOGLE_TTS.get(lang, "es-MX")
+        fragmento = texto_limpio_seg[:200]
+        url_tts = (
+            f"https://translate.google.com/translate_tts?ie=UTF-8&tl={tl_code}&client=tw-ob&q="
+            + urllib.parse.quote(fragmento)
+        )
+        req = urllib.request.Request(url_tts, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            datos_mp3 = resp.read()
+        if datos_mp3:
+            with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
+                tf.write(datos_mp3)
+                ruta_mp3 = tf.name
+            ok = _reproducir_archivo_audio(ruta_mp3)
+            try:
+                os.remove(ruta_mp3)
             except Exception:
-                continue
+                pass
+            if ok:
+                return True
+    except Exception:
+        pass
+
+    # 4. Respaldo 100% offline en Linux (espeak-ng / espeak / spd-say con voz del idioma)
+    voces_offline = LANG_ESPEAK.get(lang, ["es-419", "es"])
+    for voz_off in voces_offline:
+        for cmd_offline in (
+            ["espeak-ng", "-v", voz_off, "-s", "155", texto_limpio_seg],
+            ["espeak", "-v", voz_off, "-s", "155", texto_limpio_seg],
+            ["spd-say", "-l", voz_off, "-w", texto_limpio_seg],
+        ):
+            if shutil.which(cmd_offline[0]):
+                try:
+                    res = subprocess.run(cmd_offline, timeout=20)
+                    if res.returncode == 0:
+                        return True
+                except Exception:
+                    continue
     return False
 
 def hablar_voz(texto, esperar=False):
     """
-    Pronuncia el texto en voz alta por el altavoz:
-    - En Windows: Usa Microsoft Sabina (SAPI.SpVoice) o fallback neural.
-    - En Linux (Arduino UNO Q autónomo): Usa edge-tts / Google TTS en español hacia el Altavoz USB
-      o espeak-ng/espeak si no hay internet en ese instante.
+    Pronuncia el texto en voz alta por el altavoz USB del Arduino UNO Q o bocinas de PC:
+    - Soporta múltiples idiomas de forma nativa (español, japonés, inglés, etc.).
+    - Segmenta frases multilingües para hablar la explicación en español y la traducción con voz nativa.
+    - Utiliza edge-tts neural, Google Translate TTS con tl dinámico o espeak-ng offline.
     """
     if not texto:
         return
@@ -419,78 +686,10 @@ def hablar_voz(texto, esperar=False):
         hablando_actualmente.set()
         ESTADO_PANTALLA["estado_voz"] = "HABLANDO"
         try:
-            # 1. Intento nativo en Windows (SAPI.SpVoice - Microsoft Sabina)
-            if ES_WINDOWS:
-                try:
-                    import pythoncom  # type: ignore
-                    pythoncom.CoInitialize()
-                    import win32com.client  # type: ignore
-                    speaker = win32com.client.Dispatch("SAPI.SpVoice")
-                    voces = speaker.GetVoices()
-                    for i in range(voces.Count):
-                        desc = voces.Item(i).GetDescription().lower()
-                        if "sabina" in desc or "mexico" in desc or "spanish" in desc or "español" in desc:
-                            speaker.Voice = voces.Item(i)
-                            break
-                    speaker.Rate = 1
-                    speaker.Speak(texto_limpio, 0)
-                    pythoncom.CoUninitialize()
-                    return
-                except Exception:
-                    pass
-
-            # 2. Intento con edge-tts CLI (Voz neural Microsoft Sabina/Dalia en Linux o Windows)
-            if shutil.which("edge-tts"):
-                try:
-                    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
-                        ruta_mp3 = tf.name
-                    subprocess.run(
-                        ["edge-tts", "--voice", "es-MX-DaliaNeural", "--text", texto_limpio, "--write-media", ruta_mp3],
-                        capture_output=True, timeout=12
-                    )
-                    if os.path.isfile(ruta_mp3) and os.path.getsize(ruta_mp3) > 100:
-                        _reproducir_archivo_audio_linux(ruta_mp3)
-                        os.remove(ruta_mp3)
-                        return
-                except Exception:
-                    pass
-
-            # 3. Síntesis en español vía HTTP (Google Translate TTS es-MX) para Linux en Arduino UNO Q
-            try:
-                fragmento = texto_limpio[:200]
-                url_tts = (
-                    "https://translate.google.com/translate_tts?ie=UTF-8&tl=es-MX&client=tw-ob&q="
-                    + urllib.parse.quote(fragmento)
-                )
-                req = urllib.request.Request(url_tts, headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(req, timeout=8) as resp:
-                    datos_mp3 = resp.read()
-                if datos_mp3:
-                    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
-                        tf.write(datos_mp3)
-                        ruta_mp3 = tf.name
-                    ok = _reproducir_archivo_audio_linux(ruta_mp3)
-                    try:
-                        os.remove(ruta_mp3)
-                    except Exception:
-                        pass
-                    if ok:
-                        return
-            except Exception:
-                pass
-
-            # 4. Respaldo 100% offline en Linux (espeak-ng / espeak / spd-say)
-            for cmd_offline in (
-                ["espeak-ng", "-v", "es-419", "-s", "155", texto_limpio],
-                ["espeak", "-v", "es", "-s", "155", texto_limpio],
-                ["spd-say", "-l", "es", "-w", texto_limpio],
-            ):
-                if shutil.which(cmd_offline[0]):
-                    try:
-                        subprocess.run(cmd_offline, timeout=20)
-                        return
-                    except Exception:
-                        continue
+            segmentos = _segmentar_texto_multilingue(texto_limpio)
+            for seg_txt, seg_lang in segmentos:
+                _sintetizar_segmento(seg_txt, lang=seg_lang)
+                time.sleep(0.08)
         finally:
             time.sleep(0.15)
             hablando_actualmente.clear()
@@ -537,14 +736,23 @@ def mostrar_menu():
     print("-" * 78)
 
 def quitar_acentos_basicos(texto):
+    if not texto:
+        return ""
+    texto_str = str(texto)
     reemplazos = (
         ("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"), ("ú", "u"),
         ("Á", "A"), ("É", "E"), ("Í", "I"), ("Ó", "O"), ("Ú", "U"),
         ("ñ", "n"), ("Ñ", "N"), ("ü", "u"), ("Ü", "U")
     )
     for orig, dest in reemplazos:
-        texto = texto.replace(orig, dest)
-    return texto
+        texto_str = texto_str.replace(orig, dest)
+    # Filtrar caracteres no latinos (japonés, coreano, ruso, chino y símbolos CJK) para proteger la pantalla LCD 16x2 HD44780 en I2C
+    texto_limpio = re.sub(r"[\u3000-\u30ff\u4e00-\u9fff\uac00-\ud7af\u0400-\u04ff\uff00-\uffef]+", "", texto_str)
+    texto_limpio = re.sub(r"\(\s*\)", "", texto_limpio)
+    texto_limpio = re.sub(r"\s+", " ", texto_limpio).strip(" :,-")
+    if not texto_limpio and texto_str.strip():
+        return "Traduccion lista"
+    return texto_limpio or texto_str
 
 # ==========================================
 # 🎵 CONTROL DE TECLAS MULTIMEDIA Y APPS (WINDOWS + LINUX UNO Q)
@@ -8544,7 +8752,11 @@ def main():
                 "REGLA 2 (PROHIBIDO GENERAR CÓDIGO A MENOS QUE SEA EXPLÍCITO): JAMÁS respondas con código de C++ o Arduino "
                 "(nada de #include, void setup, void loop) a menos que el usuario te pida EXPLÍCITAMENTE 'escribe el código en C++', "
                 "'dame el sketch de Arduino' o 'programa el código'. Si te piden temporizadores, alarmas, clima, música o tareas del día, "
-                "responde como un asistente virtual normal de voz, nunca con código de programación."
+                "responde como un asistente virtual normal de voz, nunca con código de programación. "
+                "REGLA 3 (TRADUCCIONES Y MULTI-IDIOMA EN ARDUINO UNO Q): Cuando el usuario te pida traducir a japonés, inglés o cualquier otro idioma, "
+                "responde de forma clara: primero una breve frase en español con la pronunciación fonética en letras latinas (ej. rōmaji como 'Konnichiwa'), "
+                "seguida de los caracteres originales entre paréntesis (ej. 'En japonés se dice Konnichiwa (こんにちは)'). "
+                "Esto permite que la bocina USB del Arduino UNO Q y el sintetizador de voz puedan pronunciar tanto la fonética latina como los caracteres nativos."
             )
         }
     ]
