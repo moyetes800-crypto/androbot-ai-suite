@@ -5951,7 +5951,9 @@ def llamar_ia(mensajes, max_tokens=480):
         except Exception as e_key:
             ultimo_error = e_key
             continue
-    raise ultimo_error
+    if ultimo_error is not None:
+        raise ultimo_error
+    raise RuntimeError("No se pudo obtener respuesta de la IA (sin conexión o claves inválidas).")
 
 def compilar_y_subir(codigo, historial_actual=None, es_firmware_base=False):
     global ser, subiendo_codigo, PUERTO, firmware_instantaneo_activo
