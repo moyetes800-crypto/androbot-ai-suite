@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-os="both">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Androbot AI Suite — Guía Web Interactiva de Replicación Paso a Paso</title>
+  <meta name="description" content="Guía web interactiva paso a paso para replicar Androbot AI Suite en Arduino UNO Q (Debian ARM64) o Laptop Windows/Linux, con descargas directas, comandos copiables y checklist." />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elev: #111a2e;
+      --bg-card: #15213a;
+      --bg-code: #070d19;
+      --border: #223252;
+      --border-strong: #334a77;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --heading: #f8fafc;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --green-border: rgba(52, 211, 153, 0.4);
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.4);
+      --purple: #a78bfa;
+      --purple-bg: rgba(139, 92, 246, 0.12);
+      --purple-border: rgba(167, 139, 250, 0.4);
+      --red: #f87171;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --sidebar-w: 280px;
+      --topbar-h: 64px;
+      --radius: 12px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-code: #0f172a;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --heading: #0f172a;
+      --accent: #0284c7;
+      --accent-strong: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-border: #6ee7b7;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fcd34d;
+      --purple: #6d28d9;
+      --purple-bg: #f5f3ff;
+      --purple-border: #c4b5fd;
+      --red: #dc2626;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topbar-h) + 20px); }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15.5px;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--topbar-h);
+      background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      color: var(--heading);
+      text-decoration: none;
+      white-space: nowrap;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+    .brand-dot {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
+    }
+    .menu-btn {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--heading);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .os-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .os-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .os-btn.active {
+      background: var(--accent-strong);
+      color: #ffffff;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--heading);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .theme-btn:hover { border-color: var(--accent); }
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--green);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: var(--topbar-h);
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 18px 14px 36px;
+      z-index: 90;
+      transition: transform 0.2s ease;
+    }
+    .sidebar-progress {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .sidebar-progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--heading);
+    }
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    .nav-group {
+      margin: 14px 0 6px;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .role-tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .role-1 { background: var(--accent-soft); color: var(--accent); }
+    .role-2 { background: var(--purple-bg); color: var(--purple); }
+    .role-3 { background: var(--green-bg); color: var(--green); }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-bottom: 2px;
+      transition: all 0.14s ease;
+    }
+    .nav-link:hover {
+      background: var(--accent-soft);
+      color: var(--heading);
+    }
+    .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+    .nav-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.8;
+      min-width: 22px;
+    }
+
+    /* Main layout */
+    .main {
+      margin-left: var(--sidebar-w);
+      padding: calc(var(--topbar-h) + 28px) 32px 80px;
+      max-width: 1080px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #132544 55%, #0d3b66 100%);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 32px 30px;
+      border: 1px solid #264973;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.2;
+      color: #ffffff;
+    }
+    .hero p {
+      margin: 0 0 20px;
+      color: #cbd5e1;
+      max-width: 78ch;
+      font-size: 15.5px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .btn-primary { background: #0284c7; color: #ffffff; }
+    .btn-green { background: #059669; color: #ffffff; }
+    .btn-ghost { background: rgba(255, 255, 255, 0.09); color: #f8fafc; border-color: rgba(255, 255, 255, 0.22); }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; }
+
+    /* Sections */
+    section.step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 26px 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .step-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .step-header h2 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--heading);
+      line-height: 1.25;
+    }
+    h3 {
+      margin: 22px 0 10px;
+      font-size: 17px;
+      color: var(--accent);
+    }
+    h4 {
+      margin: 16px 0 8px;
+      font-size: 15px;
+      color: var(--heading);
+    }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 6px 0 14px; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--accent-soft);
+      color: var(--heading);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Download cards */
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+    .dl-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .dl-card:hover { border-color: var(--accent); }
+    .dl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .dl-title {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--heading);
+    }
+    .pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .pill-req { background: rgba(239, 68, 68, 0.16); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .pill-unoq { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .pill-opt { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .dl-desc { font-size: 13px; color: var(--text-muted); margin: 0; }
+    .dl-url {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      word-break: break-all;
+      background: var(--bg);
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .dl-links { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Code blocks */
+    .code-wrap {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      margin: 12px 0 16px;
+      overflow: hidden;
+    }
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .copy-btn {
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .copy-btn:hover { background: #0284c7; color: #fff; }
+    .copy-btn.copied { background: #059669; border-color: #34d399; color: #fff; }
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* OS filtering */
+    html[data-os="linux"] [data-platform="windows"] { display: none !important; }
+    html[data-os="windows"] [data-platform="linux"] { display: none !important; }
+    .os-banner {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .os-linux { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+    .os-win { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+
+    /* Callouts */
+    .callout {
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 14px 0 16px;
+      border: 1px solid var(--border);
+      border-left-width: 5px;
+      font-size: 14.5px;
+    }
+    .callout-title { font-weight: 800; margin-bottom: 4px; display: block; }
+    .callout-check { background: var(--green-bg); border-color: var(--green-border); }
+    .callout-check .callout-title { color: var(--green); }
+    .callout-warn { background: var(--amber-bg); border-color: var(--amber-border); }
+    .callout-warn .callout-title { color: var(--amber); }
+    .callout-guide { background: var(--purple-bg); border-color: var(--purple-border); }
+    .callout-guide .callout-title { color: var(--purple); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+    }
+    th {
+      background: #0f172a;
+      color: #f8fafc;
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-top: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: color-mix(in srgb, var(--bg) 45%, transparent); }
+
+    /* .env Generator */
+    .env-gen {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 16px 0;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--heading);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    .field input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    /* Interactive checklist */
+    .checklist { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+    .chk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chk-item:hover { border-color: var(--accent); }
+    .chk-item.done {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+    }
+    .chk-item input[type="checkbox"] {
+      width: 19px; height: 19px;
+      margin-top: 2px;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chk-title { font-weight: 700; color: var(--heading); display: block; }
+    .chk-desc { font-size: 13.5px; color: var(--text-muted); }
+    .done-banner {
+      display: none;
+      background: var(--green-bg);
+      border: 2px solid var(--green);
+      color: var(--heading);
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-weight: 700;
+      margin-top: 14px;
+    }
+    .done-banner.show { display: block; }
+
+    /* Troubleshooting accordion */
+    details.faq {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+    }
+    details.faq summary {
+      font-weight: 700;
+      color: var(--heading);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    details.faq summary::after {
+      content: "+";
+      font-size: 18px;
+      color: var(--accent);
+      font-weight: 800;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq .faq-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    /* Search filter */
+    .search-input {
+      width: 100%;
+      max-width: 420px;
+      padding: 9px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--heading);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 20px 0 10px;
+      border-top: 1px solid var(--border);
+      margin-top: 30px;
+    }
+
+    /* Mobile */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 85;
+    }
+    @media (max-width: 960px) {
+      .menu-btn { display: inline-flex; }
+      .sidebar { transform: translateX(-105%); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .main { margin-left: 0; padding: calc(var(--topbar-h) + 18px) 16px 60px; }
+      .progress-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="menu-btn" id="menuBtn" aria-label="Abrir menú">☰</button>
+    <a href="#inicio" class="brand">
+      <span class="brand-dot"></span>
+      <span>ANDROBOT AI SUITE</span>
+    </a>
+  </div>
+  <div class="topbar-controls">
+    <div class="os-switch" role="group" aria-label="Selector de plataforma">
+      <button class="os-btn" data-set-os="linux">🐧 UNO Q / Linux</button>
+      <button class="os-btn" data-set-os="windows">🪟 Windows</button>
+      <button class="os-btn active" data-set-os="both">🔀 Ambos</button>
+    </div>
+    <button class="theme-btn" id="themeBtn">☀️ Modo Claro</button>
+    <a href="#paso-9" class="progress-pill" id="topProgress">✓ 0 / 6 pruebas</a>
+  </div>
+</header>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-progress">
+    <div class="sidebar-progress-top">
+      <span>Avance de Pruebas</span>
+      <span id="sideProgressText">0%</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="sideProgressBar"></div></div>
+  </div>
+
+  <div class="nav-group">
+    <span>Inicio &amp; Setup</span>
+    <span class="role-tag role-1">Guía 1</span>
+  </div>
+  <a class="nav-link" href="#descargas"><span class="nav-num">⬇</span>Descargas Directas (HTTPS)</a>
+  <a class="nav-link" href="#paso-1"><span class="nav-num">01</span>Hardware y Audio USB</a>
+  <a class="nav-link" href="#paso-2"><span class="nav-num">02</span>API Keys de Groq Cloud</a>
+  <a class="nav-link" href="#paso-3"><span class="nav-num">03</span>Clonado, .env y Librerías</a>
+
+  <div class="nav-group">
+    <span>IA, Voz, Telemetría y Red</span>
+    <span class="role-tag role-2">Guía 2</span>
+  </div>
+  <a class="nav-link" href="#paso-4"><span class="nav-num">04</span>Orquestador y Arranque</a>
+  <a class="nav-link" href="#paso-5"><span class="nav-num">05</span>Voz Multilingüe (VAD→TTS)</a>
+  <a class="nav-link" href="#paso-6"><span class="nav-num">06</span>Telemetría, Radar LAN y Speedtest</a>
+
+  <div class="nav-group">
+    <span>Domótica y Evaluación</span>
+    <span class="role-tag role-3">Guía 3</span>
+  </div>
+  <a class="nav-link" href="#paso-7"><span class="nav-num">07</span>Smart Home LAN y Spotify</a>
+  <a class="nav-link" href="#paso-8"><span class="nav-num">08</span>Dashboard :5001 y systemd</a>
+  <a class="nav-link" href="#paso-9"><span class="nav-num">09</span>Checklist 6 Pruebas y FAQ</a>
+</aside>
+
+<main class="main" id="inicio">
+
+  <!-- HERO -->
+  <div class="hero">
+    <span class="hero-eyebrow">Manual Interactivo de Taller &amp; Evaluación • TESVG Industria 4.0</span>
+    <h1>Replicación Paso a Paso de Androbot AI Suite</h1>
+    <p>
+      Guía ejecutable para construir, configurar y operar el asistente autónomo de voz, telemetría del Arduino, red LAN, Smart Home y Spotify en
+      <strong>Arduino UNO Q (Debian 12 ARM64)</strong> o en <strong>Laptop Windows / Linux</strong>.
+      Usa el selector superior para filtrar los comandos de tu equipo, copia cualquier instrucción en un clic y palomea las 6 pruebas finales.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#descargas">⬇ Ir al Centro de Descargas (HTTPS)</a>
+      <a class="btn btn-green" href="https://github.com/moyetes800-crypto/androbot-ai-suite/archive/refs/heads/main.zip" target="_blank" rel="noopener">📦 Descargar Proyecto (.ZIP)</a>
+      <a class="btn btn-ghost" href="https://console.groq.com/keys" target="_blank" rel="noopener">🔑 Sacar API Key Groq</a>
+      <a class="btn btn-ghost" href="https://github.com/moyetes800-crypto/androbot-ai-suite/blob/main/MANUAL_REPLICACION_ANDROBOT_AI_SUITE.md" target="_blank" rel="noopener">📄 Manual en Markdown (.md)</a>
+    </div>
+  </div>
+
+  <!-- CENTRO DE DESCARGAS -->
+  <section class="step-card" id="descargas">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PRERREQUISITOS • ENLACES DIRECTOS HTTPS</span>
+        <h2>Centro de Descargas Directas (Todo lo que deben bajar)</h2>
+      </div>
+      <span class="role-tag role-1">Guía 1</span>
+    </div>
+    <p>Descarga o abre directamente desde aquí cada herramienta, repositorio y credencial antes de comenzar el Paso 1:</p>
+
+    <div class="dl-grid">
+      <div class="dl-card">
+        <div>
+          <div class="dl-top"><span class="dl-title">1. Proyecto Androbot AI Suite</span><span class="pill pill-req">Obligatorio</span></div>
+          <p class="dl-desc">Código fuente limpio (<code>agente_androbot.py</code>, <code>requirements.txt</code>, <code>app.yaml</code>, <code>config_suite_unoq.json</code>, instalador).</p>
+        </div>
+        <div class="dl-url">https://github.com/moyetes800-crypto/androbot-ai-suite</div>
+        <div class="dl-links">
+          <a class="btn btn-primary btn-sm" href="https://github.com/moyetes800-crypto/androbot-ai-suite/archive/refs/heads/main.zip" target="_blank" rel="noopener">⬇ Descargar ZIP</a>
+          <a class="btn btn-ghost btn-sm" style="color:var(--heading);border-color:var(--border);" href="https://github.com/moyetes800-crypto/androbot-ai-suite" target="_blank" rel="noopener">Ver en GitHub</a>
+        </div>
+      </div>
+
+      <div class="dl-card">
+        <div>
+          <div class="dl-top"><span class="dl-title">2. Groq Cloud (API Keys Gratis)</span><span class="pill pill-req">Obligatorio</span></div>
+          <p class="dl-desc">Motor de voz Whisper STT y razonamiento LLM Qwen 3.8 / GPT-OSS. Crea 1 o 2 claves <code>gsk_...</code> para failover automático.</p>
+        </div>
+        <div class="dl-url">https://console.groq.com/keys</div>
+        <div class="dl-links">
+          <a class="btn btn-green btn-sm" href="https://console.groq.com/keys" target="_blank" rel="noopener">🔑 Crear API Key</a>
+        </div>
+      </div>
+
+      <div class="dl-card">
+        <div>
+          <div class="dl-top"><span class="dl-title">3. Python 3.11 o superior</span><span class="pill pill-req">Obligatorio</span></div>
+          <p class="dl-desc">En Windows marca <strong>"Add Python to PATH"</strong> al instalar. En Arduino UNO Q ya viene preinstalado Python 3.</p>
+        </div>
+        <div class="dl-url">https://www.python.org/downloads/</div>
+        <div class="dl-links">
+          <a class="btn btn-primary btn-sm" href="https://www.python.org/downloads/" target="_blank" rel="noopener">⬇ Descargar Python</a>
+        </div>
+      </div>
+
+      <div class="dl-card">
+        <div>
+          <div class="dl-top"><span class="dl-title">4. Git (Clonar Repositorio)</span><span class="pill pill-opt">Recomendado</span></div>
+          <p class="dl-desc">Permite clonar el proyecto con un solo comando <code>git clone</code> (o puedes usar el ZIP directo arriba).</p>
+        </div>
+        <div class="dl-url">https://git-scm.com/downloads</div>
+        <div class="dl-links">
+          <a class="btn btn-primary btn-sm" href="https://git-scm.com/downloads" target="_blank" rel="noopener">⬇ Descargar Git</a>
+        </div>
+      </div>
+
+      <div class="dl-card">
+        <div>
+          <div class="dl-top"><span class="dl-title">5. Spotify (Desktop / Web)</span><span class="pill pill-opt">Opcional</span></div>
+          <p class="dl-desc">Permite probar control de reproducción determinista por voz (<code>spotify:track:&lt;ID&gt;</code>, pausa, siguiente, volumen).</p>
+        </div>
+        <div class="dl-url">https://www.spotify.com/download/</div>
+        <div class="dl-links">
+          <a class="btn btn-primary btn-sm" href="https://www.spotify.com/download/" target="_blank" rel="noopener">⬇ Descargar App</a>
+          <a class="btn btn-ghost btn-sm" style="color:var(--heading);border-color:var(--border);" href="https://open.spotify.com/" target="_blank" rel="noopener">Web Player</a>
+        </div>
+      </div>
+
+      <div class="dl-card">
+        <div>
+          <div class="dl-top"><span class="dl-title">6. Visual Studio Code</span><span class="pill pill-opt">Opcional</span></div>
+          <p class="dl-desc">Editor recomendado para editar <code>.env</code>, revisar <code>agente_androbot.py</code> y ejecutar la terminal integrada.</p>
+        </div>
+        <div class="dl-url">https://code.visualstudio.com/download</div>
+        <div class="dl-links">
+          <a class="btn btn-primary btn-sm" href="https://code.visualstudio.com/download" target="_blank" rel="noopener">⬇ Descargar VS Code</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-guide">
+      <span class="callout-title">🎓 Nota para el Guía (Kit de Respaldo del Equipo)</span>
+      Lleven una <strong>memoria USB</strong> con la carpeta limpia del proyecto (sin tu <code>.env</code> personal) por si el Wi-Fi del salón se satura al clonar o descargar.
+    </div>
+  </section>
+
+  <!-- PASO 1 -->
+  <section class="step-card" id="paso-1">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 01 • HARDWARE Y AUDIO</span>
+        <h2>Preparación de Hardware y Audio USB</h2>
+      </div>
+      <span class="role-tag role-1">Guía 1</span>
+    </div>
+
+    <h3>1.1 Modo Arduino UNO Q Autónomo (Hub USB-C)</h3>
+    <ul>
+      <li><strong>Alimentación 5.0 V @ 3.0 A (15 W):</strong> Evita reinicios por caídas de voltaje al operar HDMI + audio USB + Wi-Fi.</li>
+      <li><strong>Periféricos en Hub USB-C:</strong> Micrófono USB (captura PCM 16 kHz), bocina/DAC USB (voz TTS y Spotify) y monitor/TV por HDMI para proyectar el Dashboard <code>:5001</code>.</li>
+      <li><strong>Red LAN / Wi-Fi:</strong> Conecta el Arduino UNO Q a la misma red local que tu laptop y dispositivos Smart TV / IoT.</li>
+    </ul>
+
+    <h3>1.2 Modo Laptop Windows / Linux</h3>
+    <p>No necesitas cables adicionales ni electrónica externa: el agente usa directamente el micrófono y las bocinas integradas de tu laptop, y despliega el Dashboard interactivo en <code>http://127.0.0.1:5001</code> con Radar LAN, Speedtest, Smart Home, Clima, Temporizador y Spotify.</p>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 1</span>
+      Todos los equipos tienen corriente estable, Wi-Fi/LAN activo y micrófono + bocina conectados (o integrados en laptop).
+    </div>
+  </section>
+
+  <!-- PASO 2 -->
+  <section class="step-card" id="paso-2">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 02 • CREDENCIALES</span>
+        <h2>Creación de API Key en Groq Cloud</h2>
+      </div>
+      <span class="role-tag role-1">Guía 1</span>
+    </div>
+
+    <h3>2.1 API Key Gratuita de Groq Cloud (Obligatoria)</h3>
+    <ol>
+      <li>Abre <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">https://console.groq.com/keys</a> e inicia sesión con Google o GitHub.</li>
+      <li>Pulsa <strong>Create API Key</strong>, escribe un nombre (ej. <code>androbot-clase</code>) y copia la clave que inicia con <code>gsk_...</code>.</li>
+      <li><em>Recomendado:</em> Crea una segunda clave de respaldo (<code>GROQ_API_KEY_2</code>) para activar la rotación/failover automático ante límites <code>HTTP 429</code>.</li>
+    </ol>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 2</span>
+      Cada compañero tiene copiada su clave <code>gsk_...</code> de Groq lista para pegarla en el generador de <code>.env</code>.
+    </div>
+  </section>
+
+  <!-- PASO 3 -->
+  <section class="step-card" id="paso-3">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 03 • ENTORNO Y DEPENDENCIAS</span>
+        <h2>Clonado del Proyecto, Generador de .env e Instalación de Librerías</h2>
+      </div>
+      <span class="role-tag role-1">Guía 1</span>
+    </div>
+
+    <h3>3.1 Obtener el Código del Repositorio</h3>
+    <div data-platform="linux">
+      <span class="os-banner os-linux">🐧 Arduino UNO Q / Linux</span>
+      <div class="code-wrap">
+        <div class="code-bar"><span>BASH — CLONAR REPOSITORIO</span><button class="copy-btn">Copiar</button></div>
+        <pre><code>cd ~/Desktop
+git clone https://github.com/moyetes800-crypto/androbot-ai-suite.git bot
+cd bot
+ls -la</code></pre>
+      </div>
+    </div>
+
+    <div data-platform="windows">
+      <span class="os-banner os-win">🪟 Laptop Windows (PowerShell)</span>
+      <div class="code-wrap">
+        <div class="code-bar"><span>POWERSHELL — CLONAR REPOSITORIO</span><button class="copy-btn">Copiar</button></div>
+        <pre><code>cd $HOME\Desktop
+git clone https://github.com/moyetes800-crypto/androbot-ai-suite.git bot
+cd bot
+dir</code></pre>
+      </div>
+    </div>
+
+    <h3>3.2 Generador Rápido del Archivo <code>.env</code> (100% local en tu navegador)</h3>
+    <p>Pega aquí tu clave para generar el archivo <code>.env</code> exacto sin errores de comillas ni extensión <code>.env.txt</code> (ningún dato sale de tu navegador):</p>
+    <div class="env-gen">
+      <div class="form-grid">
+        <div class="field">
+          <label for="envKey1">GROQ_API_KEY (Obligatoria)</label>
+          <input id="envKey1" type="text" placeholder="gsk_tu_clave_de_groq_aqui" />
+        </div>
+        <div class="field">
+          <label for="envKey2">GROQ_API_KEY_2 (Failover opcional)</label>
+          <input id="envKey2" type="text" placeholder="Opcional: segunda clave gsk_..." />
+        </div>
+        <div class="field">
+          <label for="envPort">PORT (Dashboard Web)</label>
+          <input id="envPort" type="text" value="5001" />
+        </div>
+      </div>
+      <div class="code-wrap" style="margin-bottom:10px;">
+        <div class="code-bar"><span>VISTA PREVIA DE .env</span><button class="copy-btn" id="copyEnvBtn">Copiar .env</button></div>
+        <pre><code id="envPreview"></code></pre>
+      </div>
+      <button class="btn btn-green btn-sm" id="downloadEnvBtn">⬇ Descargar archivo .env listo (guárdalo en la carpeta bot/)</button>
+    </div>
+
+    <h3>3.3 Instalar Paquetes del Sistema y Librerías Python</h3>
+
+    <div data-platform="linux">
+      <span class="os-banner os-linux">🐧 Arduino UNO Q / Debian Linux</span>
+      <div class="code-wrap">
+        <div class="code-bar"><span>BASH — PAQUETES APT Y REQUIREMENTS.TXT (RÁPIDO)</span><button class="copy-btn">Copiar</button></div>
+        <pre><code>sudo apt-get update -y
+sudo apt-get install -y \
+    python3-pip python3-numpy \
+    portaudio19-dev alsa-utils pulseaudio-utils \
+    dbus libx11-6 libxtst6 mpv espeak-ng playerctl
+
+pip3 install --disable-pip-version-check -r requirements.txt --break-system-packages || \
+pip3 install --disable-pip-version-check -r requirements.txt</code></pre>
+      </div>
+    </div>
+
+    <div data-platform="windows">
+      <span class="os-banner os-win">🪟 Laptop Windows (PowerShell)</span>
+      <div class="code-wrap">
+        <div class="code-bar"><span>POWERSHELL — ENTORNO VIRTUAL Y LIBRERÍAS (RÁPIDO)</span><button class="copy-btn">Copiar</button></div>
+        <pre><code>python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# Si PowerShell bloquea la activación, ejecuta una sola vez:
+# Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+pip install --disable-pip-version-check -r requirements.txt</code></pre>
+      </div>
+    </div>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 3 (Prueba rápida de imports)</span>
+      Ejecuta <code>python3 -c "import groq, numpy, sounddevice; print('OK')"</code> (Linux) o <code>python -c "import groq, numpy, sounddevice, psutil; print('OK')"</code> (Windows). Debe imprimir <strong>OK</strong>.
+    </div>
+  </section>
+
+  <!-- PASO 4 -->
+  <section class="step-card" id="paso-4">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 04 • ORQUESTADOR CENTRAL</span>
+        <h2>Arranque de agente_androbot.py y Arquitectura de Hilos</h2>
+      </div>
+      <span class="role-tag role-2">Guía 2</span>
+    </div>
+
+    <p>Al ejecutarse <code>main()</code> en <code>agente_androbot.py</code>, el bot aplica candado de instancia única (<code>fcntl.flock</code> en <code>/tmp/androbot_unoq_single.lock</code>), carga <code>.env</code> y <code>config_suite_unoq.json</code>, selecciona audio USB y levanta el servidor web <code>:5001</code> con <strong>5 hilos de monitoreo en segundo plano</strong> (Telemetría del Arduino, Tráfico de red, Ping/Radar LAN, Clima y Spotify).</p>
+
+    <div data-platform="linux">
+      <span class="os-banner os-linux">🐧 Arduino UNO Q / Linux</span>
+      <div class="code-wrap">
+        <div class="code-bar"><span>BASH — PRIMERA EJECUCIÓN EN VIVO</span><button class="copy-btn">Copiar</button></div>
+        <pre><code># Modo voz autónoma manos libres + Dashboard HDMI:
+python3 agente_androbot.py
+
+# Recomendado en salón ruidoso (control por teclado + Dashboard web):
+python3 agente_androbot.py --teclado</code></pre>
+      </div>
+    </div>
+
+    <div data-platform="windows">
+      <span class="os-banner os-win">🪟 Laptop Windows (PowerShell con .venv activo)</span>
+      <div class="code-wrap">
+        <div class="code-bar"><span>POWERSHELL — PRIMERA EJECUCIÓN EN VIVO</span><button class="copy-btn">Copiar</button></div>
+        <pre><code># Modo voz manos libres + Dashboard en navegador:
+python agente_androbot.py
+
+# Recomendado en salón (luego escribe 'modo voz' o 'v' para probar micrófono):
+python agente_androbot.py --teclado</code></pre>
+      </div>
+    </div>
+
+    <div class="callout callout-guide">
+      <span class="callout-title">🎓 Nota para el Guía (Orden de prioridad de comandos)</span>
+      Antes de gastar tokens de Groq, el bot resuelve localmente: <strong>(1)</strong> comandos de sesión (<code>modo voz</code>, <code>modo texto</code>, <code>menu</code>, <code>salir</code>) → <strong>(2)</strong> Telemetría del Arduino / Prueba de Estrés / Radar LAN / Speedtest / Smart Home / Spotify / Clima / Hora / Temporizador (<code>ejecutar_accion_pc_y_musica</code>) → <strong>(3)</strong> solo si es conversación abierta o traducción entra a <code>llamar_ia()</code>.
+    </div>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 4</span>
+      Aparece el banner en consola, se abre automáticamente <code>http://127.0.0.1:5001</code> y no hay errores de librerías ni de API Key.
+    </div>
+  </section>
+
+  <!-- PASO 5 -->
+  <section class="step-card" id="paso-5">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 05 • VOZ MULTILINGÜE</span>
+        <h2>Pipeline Manos Libres: VAD → Whisper STT → LLM → TTS</h2>
+      </div>
+      <span class="role-tag role-2">Guía 2</span>
+    </div>
+
+    <ul>
+      <li><strong>VAD (<code>escuchar_microfono</code>):</strong> Captura PCM mono a <code>16 kHz</code> (<code>sounddevice</code> + <code>numpy</code>), calibra dinámicamente el ruido base (<code>umbral = max(ruido_base × 2.5, 850)</code>), usa pre-buffer de <code>300 ms</code>, corta tras <code>1.1 s</code> de silencio, empaqueta WAV en RAM (<code>io.BytesIO</code>) y bloquea eco con <code>hablando_actualmente</code>.</li>
+      <li><strong>STT &amp; LLM (<code>groq</code>):</strong> Transcribe con <code>whisper-large-v3-turbo</code> (filtrando alucinaciones de silencio) y razona rotando llaves y modelos: <code>qwen/qwen3.8-27b</code> → <code>openai/gpt-oss-120b</code> → <code>openai/gpt-oss-20b</code>.</li>
+      <li><strong>TTS Multilingüe en Cascada (<code>_segmentar_texto_multilingue</code>):</strong> Divide automáticamente español + japonés, coreano, ruso o inglés y sintetiza en cascada: <strong>1)</strong> <code>edge-tts</code> neural → <strong>2)</strong> Google Translate TTS → <strong>3)</strong> Windows <code>System.Speech</code> / Linux <code>espeak-ng</code> offline.</li>
+    </ul>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 5</span>
+      Di o escribe: <em>"¿Cómo se dice buenos días en japonés?"</em>. Androbot responde en español y pronuncia la frase japonesa con voz nativa.
+    </div>
+  </section>
+
+  <!-- PASO 6 -->
+  <section class="step-card" id="paso-6">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 06 • TELEMETRÍA Y RED LAN</span>
+        <h2>Telemetría del Arduino, Monitor de Tráfico, Radar LAN y Speedtest</h2>
+      </div>
+      <span class="role-tag role-2">Guía 2</span>
+    </div>
+
+    <ul>
+      <li><strong>Telemetría del Arduino UNO Q (<code>obtener_telemetria_edge_ai</code>):</strong> Lee directamente <code>/sys/class/thermal</code>, <code>/proc/stat</code>, frecuencia del procesador, <code>/proc/meminfo</code> y almacenamiento eMMC (con respaldo <code>psutil</code> en Windows); clasifica salud en <code>OPTIMO</code>, <code>PRE-FALLA</code> y <code>CRITICO</code> e incluye prueba de estrés térmica segura de <strong>15 s</strong>.</li>
+      <li><strong>Monitor de Tráfico y Radar LAN (<code>_loop_trafico_ancho_banda</code> / <code>escanear_red_lan_ahora</code>):</strong> Mide RX/TX en Mbps, picos, paquetes/s y conexiones TCP activas con gráficas Canvas, inspecciona la tabla ARP local (OUI de fabricantes) y lanza ping bajo demanda a cualquier equipo.</li>
+      <li><strong>Speedtest Real Cloudflare (<code>ejecutar_speedtest_real_mbps</code>):</strong> Mide Ping/Jitter + 3 hilos de descarga (<code>4.2 s</code>) contra <code>speed.cloudflare.com/__down</code> + 2 hilos de subida (<code>3.0 s</code>) contra <code>__up</code> con velocímetro SVG animado.</li>
+    </ul>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 6</span>
+      Prueba <em>"Diagnóstico del sistema"</em> (o <em>"Inicia prueba de estrés"</em>) para ver los parámetros del Arduino en vivo → ejecuta <em>"¿Quién está en mi red?"</em> y <em>"Haz una prueba de velocidad"</em>.
+    </div>
+  </section>
+
+  <!-- PASO 7 -->
+  <section class="step-card" id="paso-7">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 07 • DOMÓTICA Y MULTIMEDIA</span>
+        <h2>Smart Home LAN sin Nube y Control Inteligente de Spotify</h2>
+      </div>
+      <span class="role-tag role-3">Guía 3</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Protocolo LAN</th><th>Puerto</th><th>Implementación en Sockets Puros (stdlib)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>mDNS / SSDP</strong></td><td>UDP <code>:5353</code> / <code>:1900</code></td><td>Descubrimiento multicast + barrido paralelo de TVs en la subred <code>/24</code>.</td></tr>
+          <tr><td><strong>Google Cast v2</strong></td><td>TCP/TLS <code>:8009</code></td><td>Protobuf manual (<code>_pb_varint</code>, <code>_empaquetar_cast_msg</code>); YouTube App ID <code>233637DE</code>.</td></tr>
+          <tr><td><strong>Roku ECP</strong></td><td>HTTP <code>:8060</code></td><td><code>POST /keypress/Power</code>, <code>VolumeMute</code> y <code>/launch/837</code> (YouTube).</td></tr>
+          <tr><td><strong>Samsung / LG TV</strong></td><td><code>:8001/:8002</code> · <code>:3000</code></td><td>API v2 (estado y YouTube Samsung) y encendido Wake-on-LAN.</td></tr>
+          <tr><td><strong>TP-Link Kasa</strong></td><td>TCP <code>:9999</code></td><td>Cifrado JSON con <strong>XOR Autokey</strong> semilla <code>0xAB</code>.</td></tr>
+          <tr><td><strong>Wake-on-LAN</strong></td><td>UDP <code>:9</code></td><td>Magic Packet broadcast de <strong>102 bytes</strong> (<code>6×0xFF + 16×MAC</code>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><strong>Spotify:</strong> <code>_resolver_track_spotify()</code> resuelve el URI exacto <code>spotify:track:&lt;ID&gt;</code>; en Linux controla por D-Bus MPRIS (<code>playerctl</code>) con respaldo colorimétrico X11 (<code>libX11</code>/<code>libXtst</code>); en Windows usa teclas multimedia Win32.</p>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 7</span>
+      Escanea dispositivos en el modal <strong>Smart Home LAN</strong> y prueba <em>"Reproduce Lamento Boliviano"</em>, <em>"Pausa la música"</em> y <em>"Sube el volumen"</em>.
+    </div>
+  </section>
+
+  <!-- PASO 8 -->
+  <section class="step-card" id="paso-8">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 08 • DASHBOARD Y AUTONOMÍA</span>
+        <h2>Dashboard Web HDMI (:5001) y Despliegue Autónomo systemd</h2>
+      </div>
+      <span class="role-tag role-3">Guía 3</span>
+    </div>
+
+    <p>El servidor multihilo <code>_ServidorHTTPReutilizable</code> expone la interfaz Vanilla JS/Canvas 60 FPS en <code>http://127.0.0.1:5001</code> (y desde otros dispositivos en <code>http://&lt;IP_LOCAL&gt;:5001</code>) junto con los endpoints <code>GET /api/status</code>, <code>POST /api/cmd</code>, <code>POST /api/suite/action</code> y <code>POST /api/net/action</code>.</p>
+
+    <div data-platform="linux">
+      <span class="os-banner os-linux">🐧 Activar Servicio Autónomo systemd en Arduino UNO Q</span>
+      <div class="callout callout-warn">
+        <span class="callout-title">⚠️ Ejecútalo SIN sudo al inicio y limpia CRLF</span>
+        <code>instalar_autonomo_unoq.sh</code> usa <code>whoami</code> e <code>id -u</code> para configurar PulseAudio y X11 (<code>DISPLAY=:0</code>). Si le pones <code>sudo</code> delante tomará <code>root</code> y fallará el audio/HDMI. El script pedirá <code>sudo</code> internamente.
+      </div>
+      <div class="code-wrap">
+        <div class="code-bar"><span>BASH — INSTALAR Y VERIFICAR ANDROBOT.SERVICE</span><button class="copy-btn">Copiar</button></div>
+        <pre><code>cd ~/Desktop/bot
+sed -i 's/\r$//' instalar_autonomo_unoq.sh
+chmod +x instalar_autonomo_unoq.sh
+./instalar_autonomo_unoq.sh
+
+sudo systemctl restart androbot.service
+sudo systemctl status androbot.service
+journalctl -u androbot.service -f -n 50</code></pre>
+      </div>
+    </div>
+
+    <div data-platform="windows">
+      <span class="os-banner os-win">🪟 Sincronizar cambios desde Windows hacia el Arduino UNO Q (Opcional)</span>
+      <div class="code-wrap">
+        <div class="code-bar"><span>POWERSHELL — ENVÍO REMOTO SCP Y REINICIO SSH</span><button class="copy-btn">Copiar</button></div>
+        <pre><code># Reemplaza 192.168.1.68 por la IP real de tu Arduino UNO Q
+scp agente_androbot.py requirements.txt app.yaml config_suite_unoq.json instalar_autonomo_unoq.sh arduino@192.168.1.68:/home/arduino/Desktop/bot/
+ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
+      </div>
+    </div>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 8</span>
+      En UNO Q, <code>systemctl status androbot.service</code> aparece <code>active (running)</code> y abre <code>http://127.0.0.1:5001</code> en pantalla HDMI.
+    </div>
+  </section>
+
+  <!-- PASO 9: CHECKLIST, COMANDOS, LIBRERÍAS Y TROUBLESHOOTING -->
+  <section class="step-card" id="paso-9">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 09 • EVALUACIÓN FINAL</span>
+        <h2>Checklist Interactivo (6 Pruebas), Comandos y Troubleshooting</h2>
+      </div>
+      <span class="role-tag role-3">Guía 3</span>
+    </div>
+
+    <h3>9.1 Checklist de Validación (se guarda automáticamente)</h3>
+    <div class="checklist" id="checklist">
+      <label class="chk-item"><input type="checkbox" data-chk="p1" /><div><span class="chk-title">Prueba 1 — Arranque y Dashboard (:5001)</span><span class="chk-desc"><code>http://127.0.0.1:5001</code> carga en vivo, reloj corriendo y <code>/api/status</code> responde JSON 200.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p2" /><div><span class="chk-title">Prueba 2 — Voz Manos Libres y LLM</span><span class="chk-desc"><em>"Oye Androbot, ¿quién eres?"</em> transcribe con Whisper y responde por bocina sin eco.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p3" /><div><span class="chk-title">Prueba 3 — Síntesis Multilingüe</span><span class="chk-desc"><em>"¿Cómo se dice gracias en japonés?"</em> pronuncia español + japonés con voz nativa.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p4" /><div><span class="chk-title">Prueba 4 — Telemetría del Arduino y Prueba de Estrés</span><span class="chk-desc"><em>"Diagnóstico del sistema"</em> muestra temperatura CPU, carga, RAM y ROM; <em>"Inicia prueba de estrés"</em> valida alerta térmica (15 s).</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p5" /><div><span class="chk-title">Prueba 5 — Radar LAN y Speedtest Real</span><span class="chk-desc"><em>"¿Quién está en mi red?"</em> lista equipos y <em>"Haz una prueba de velocidad"</em> mueve el velocímetro en Mbps.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p6" /><div><span class="chk-title">Prueba 6 — Domótica LAN, Clima, Temporizador y Spotify</span><span class="chk-desc">Escanear Smart Home, pedir clima, temporizador de 10 s y <em>"Reproduce [canción]"</em>.</span></div></label>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-ghost btn-sm" style="color:var(--heading);border-color:var(--border);" id="resetChkBtn">↺ Reiniciar Checklist</button>
+    </div>
+    <div class="done-banner" id="doneBanner">
+      🎉 ¡Replicación 100% Completada (6/6 pruebas aprobadas)! El prototipo Androbot AI Suite está listo para calificación.
+    </div>
+
+    <h3>9.2 Buscador Rápido de Comandos de Voz</h3>
+    <input type="search" class="search-input" id="cmdSearch" placeholder="🔎 Filtrar comando (ej. telemetría, estrés, spotify, speedtest, japonés, clima)..." />
+    <div class="table-wrap">
+      <table id="cmdTable">
+        <thead><tr><th>Categoría</th><th>Frases Exactas para Decir o Escribir</th></tr></thead>
+        <tbody>
+          <tr><td><strong>📊 Telemetría y Utilidades</strong></td><td>"Diagnóstico del sistema", "Parámetros del Arduino", "Temperatura CPU", "Inicia prueba de estrés", "Detener prueba", "¿Qué hora es?", "¿Cómo está el clima hoy?", "Pon un temporizador de 1 minuto"</td></tr>
+          <tr><td><strong>📡 Red LAN y Speedtest</strong></td><td>"¿Quién está en mi red?", "Estado de la red", "Haz una prueba de velocidad", "Volver a Androbot"</td></tr>
+          <tr><td><strong>🏠 Domótica y Spotify</strong></td><td>"Smart home", "Prende la tele", "Abre YouTube en la tele", "Reproduce Lamento Boliviano", "Pausa la música", "Siguiente canción", "Sube el volumen", "¿Qué canción suena?"</td></tr>
+          <tr><td><strong>🌐 Idiomas y Apps</strong></td><td>"¿Cómo se dice hola en japonés?", "Traduce buenas tardes al inglés", "Abre YouTube", "Busca en Google Arduino UNO Q", "Abre la calculadora"</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>9.3 Tabla Resumen de Todas las Librerías y Paquetes</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Capa</th><th>Paquetes / Librerías</th><th>Instalación</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Python Externas</strong></td><td><code>groq</code>, <code>numpy</code>, <code>sounddevice</code>, <code>edge-tts</code> (+ <code>psutil</code> fuera de Linux)</td><td><code>pip install -r requirements.txt</code> (con <code>--prefer-binary</code>)</td></tr>
+          <tr><td><strong>Python Stdlib</strong></td><td><code>http.server</code>, <code>socket</code>, <code>ssl</code>, <code>select</code>, <code>struct</code>, <code>fcntl</code>, <code>ctypes</code>, <code>urllib.request</code></td><td>Incluidas de fábrica (no requieren pip)</td></tr>
+          <tr><td><strong>Sistema Debian Linux</strong></td><td><code>portaudio19-dev</code>, <code>alsa-utils</code>, <code>pulseaudio-utils</code>, <code>mpv</code>, <code>espeak-ng</code>, <code>dbus</code>, <code>playerctl</code>, <code>libx11-6</code>, <code>libxtst6</code></td><td><code>./instalar_autonomo_unoq.sh</code> (vía <code>apt</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>9.4 Solución Rápida de Errores en Clase (Troubleshooting)</h3>
+    <details class="faq">
+      <summary>1. Error <code>/usr/bin/env: 'bash\r': No such file or directory</code> en Linux</summary>
+      <div class="faq-body">El script tiene saltos de línea Windows (CRLF). Ejecuta: <code>sed -i 's/\r$//' instalar_autonomo_unoq.sh &amp;&amp; chmod +x instalar_autonomo_unoq.sh</code> y vuelve a correr <code>./instalar_autonomo_unoq.sh</code>.</div>
+    </details>
+    <details class="faq">
+      <summary>2. Arranca con <code>systemd</code> pero no habla ni abre Chromium en HDMI</summary>
+      <div class="faq-body">Se corrió el instalador con <code>sudo ./instalar_autonomo_unoq.sh</code> y quedó bajo <code>User=root</code>. Vuelve a ejecutar <code>./instalar_autonomo_unoq.sh</code> <strong>SIN sudo</strong> como usuario normal y reinicia con <code>sudo systemctl restart androbot.service</code>.</div>
+    </details>
+    <details class="faq">
+      <summary>3. Error <code>401</code> o <code>429</code> de Groq / la IA no responde</summary>
+      <div class="faq-body">Revisa que tu <code>.env</code> tenga una clave real <code>gsk_...</code> (sin dejar el placeholder) y agrega una <code>GROQ_API_KEY_2</code> para failover automático.</div>
+    </details>
+    <details class="faq">
+      <summary>4. "Ya hay una instancia activa de Androbot"</summary>
+      <div class="faq-body">El servicio <code>systemd</code> ya está corriendo. Deténlo primero con <code>sudo systemctl stop androbot.service</code> (o <code>pkill -f agente_androbot.py</code>) antes de lanzar pruebas manuales.</div>
+    </details>
+    <details class="faq">
+      <summary>5. El micrófono no escucha o captura demasiado ruido del salón</summary>
+      <div class="faq-body">En salones ruidosos arranca con <code>python3 agente_androbot.py --teclado</code> (o escribe órdenes directo en el Dashboard web <code>:5001</code>). Si conectaste el micrófono USB después de arrancar, reinicia el servicio.</div>
+    </details>
+  </section>
+
+  <footer class="footer">
+    Androbot AI Suite • Tecnológico de Estudios Superiores de Villa Guerrero (ISC — Industria 4.0)<br />
+    Dashboard local: <code>http://127.0.0.1:5001</code> • Repositorio: <a href="https://github.com/moyetes800-crypto/androbot-ai-suite" target="_blank" rel="noopener" style="color:var(--accent);">moyetes800-crypto/androbot-ai-suite</a>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  const html = document.documentElement;
+
+  // 1. Theme toggle (persisted)
+  const themeBtn = document.getElementById('themeBtn');
+  function applyTheme(t) {
+    html.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
+    try { localStorage.setItem('androbot_theme', t); } catch (e) {}
+  }
+  const savedTheme = (() => { try { return localStorage.getItem('androbot_theme'); } catch (e) { return null; } })();
+  applyTheme(savedTheme || 'dark');
+  themeBtn.addEventListener('click', () => {
+    applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  // 2. OS Switcher (persisted)
+  const osBtns = document.querySelectorAll('[data-set-os]');
+  function applyOs(os) {
+    html.setAttribute('data-os', os);
+    osBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-set-os') === os));
+    try { localStorage.setItem('androbot_os', os); } catch (e) {}
+  }
+  const savedOs = (() => { try { return localStorage.getItem('androbot_os'); } catch (e) { return null; } })();
+  applyOs(savedOs || 'both');
+  osBtns.forEach(b => b.addEventListener('click', () => applyOs(b.getAttribute('data-set-os'))));
+
+  // 3. Mobile sidebar drawer
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const menuBtn = document.getElementById('menuBtn');
+  function toggleMenu(open) {
+    sidebar.classList.toggle('open', open);
+    overlay.classList.toggle('open', open);
+  }
+  menuBtn.addEventListener('click', () => toggleMenu(!sidebar.classList.contains('open')));
+  overlay.addEventListener('click', () => toggleMenu(false));
+  document.querySelectorAll('.nav-link').forEach(a => a.addEventListener('click', () => toggleMenu(false)));
+
+  // 4. Copy buttons on all code blocks
+  function copyText(txt, btn) {
+    const done = () => {
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+    } else {
+      fallbackCopy(txt, done);
+    }
+  }
+  function fallbackCopy(txt, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  document.querySelectorAll('.code-wrap').forEach(wrap => {
+    const btn = wrap.querySelector('.copy-btn');
+    const code = wrap.querySelector('pre code');
+    if (btn && code && btn.id !== 'copyEnvBtn') {
+      btn.addEventListener('click', () => copyText(code.textContent, btn));
+    }
+  });
+
+  // 5. Interactive .env Generator (local-only)
+  const envKey1 = document.getElementById('envKey1');
+  const envKey2 = document.getElementById('envKey2');
+  const envPort = document.getElementById('envPort');
+  const envPreview = document.getElementById('envPreview');
+  const copyEnvBtn = document.getElementById('copyEnvBtn');
+  const downloadEnvBtn = document.getElementById('downloadEnvBtn');
+
+  function buildEnvText() {
+    const k1 = (envKey1.value || '').trim() || 'gsk_tu_clave_de_groq_aqui';
+    const k2 = (envKey2.value || '').trim();
+    const port = (envPort.value || '5001').trim();
+    const lines = [
+      '# Variables de entorno — Androbot AI Suite',
+      `GROQ_API_KEY="${k1}"`,
+      k2 ? `GROQ_API_KEY_2="${k2}"` : '# GROQ_API_KEY_2="gsk_clave_respaldo_opcional"',
+      `PORT=${port}`
+    ];
+    return lines.join('\n') + '\n';
+  }
+  function refreshEnv() { envPreview.textContent = buildEnvText(); }
+  [envKey1, envKey2, envPort].forEach(inp => inp.addEventListener('input', refreshEnv));
+  refreshEnv();
+
+  copyEnvBtn.addEventListener('click', () => copyText(buildEnvText(), copyEnvBtn));
+  downloadEnvBtn.addEventListener('click', () => {
+    const blob = new Blob([buildEnvText()], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '.env';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  // 6. Interactive 6-Test Checklist (persisted)
+  const checkboxes = document.querySelectorAll('#checklist input[type="checkbox"]');
+  const topProg = document.getElementById('topProgress');
+  const sideText = document.getElementById('sideProgressText');
+  const sideBar = document.getElementById('sideProgressBar');
+  const doneBanner = document.getElementById('doneBanner');
+  const resetChkBtn = document.getElementById('resetChkBtn');
+
+  function loadChecklist() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('androbot_checklist_v4') || '{}'); } catch (e) {}
+    checkboxes.forEach(cb => {
+      cb.checked = !!saved[cb.dataset.chk];
+      cb.closest('.chk-item').classList.toggle('done', cb.checked);
+    });
+    updateProgress();
+  }
+  function updateProgress() {
+    const total = checkboxes.length;
+    let done = 0;
+    const state = {};
+    checkboxes.forEach(cb => {
+      state[cb.dataset.chk] = cb.checked;
+      cb.closest('.chk-item').classList.toggle('done', cb.checked);
+      if (cb.checked) done++;
+    });
+    const pct = Math.round((done / total) * 100);
+    topProg.textContent = `✓ ${done} / ${total} pruebas`;
+    sideText.textContent = `${pct}%`;
+    sideBar.style.width = `${pct}%`;
+    doneBanner.classList.toggle('show', done === total);
+    try { localStorage.setItem('androbot_checklist_v4', JSON.stringify(state)); } catch (e) {}
+  }
+  checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));
+  resetChkBtn.addEventListener('click', () => {
+    checkboxes.forEach(cb => { cb.checked = false; });
+    updateProgress();
+  });
+  loadChecklist();
+
+  // 7. Voice command search filter
+  const cmdSearch = document.getElementById('cmdSearch');
+  const cmdRows = document.querySelectorAll('#cmdTable tbody tr');
+  cmdSearch.addEventListener('input', () => {
+    const q = cmdSearch.value.trim().toLowerCase();
+    cmdRows.forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+
+  // 8. Active sidebar highlight on scroll
+  const sections = document.querySelectorAll('section.step-card');
+  const navLinks = document.querySelectorAll('.nav-link');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const id = e.target.id;
+          navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + id));
+        }
+      });
+    }, { rootMargin: '-20% 0px -65% 0px' });
+    sections.forEach(s => io.observe(s));
+  }
+})();
+</script>
+</body>
+</html>
