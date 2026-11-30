@@ -737,7 +737,6 @@
     <span class="role-tag role-1">Guía 1</span>
   </div>
   <a class="nav-link" href="#descargas"><span class="nav-num">⬇</span>Descargas Directas (HTTPS)</a>
-  <a class="nav-link" href="#arquitectura"><span class="nav-num">00</span>Arquitectura y Equipo (3)</a>
   <a class="nav-link" href="#paso-1"><span class="nav-num">01</span>Hardware y Audio USB</a>
   <a class="nav-link" href="#paso-2"><span class="nav-num">02</span>API Keys de Groq Cloud</a>
   <a class="nav-link" href="#paso-3"><span class="nav-num">03</span>Clonado, .env y Librerías</a>
@@ -862,45 +861,6 @@
     <div class="callout callout-guide">
       <span class="callout-title">🎓 Nota para el Guía (Kit de Respaldo del Equipo)</span>
       Lleven una <strong>memoria USB</strong> con la carpeta limpia del proyecto (sin tu <code>.env</code> personal) por si el Wi-Fi del salón se satura al clonar o descargar.
-    </div>
-  </section>
-
-  <!-- SECCIÓN 0: ARQUITECTURA Y EQUIPO -->
-  <section class="step-card" id="arquitectura">
-    <div class="step-header">
-      <div>
-        <span class="step-badge">SECCIÓN 00 • VISIÓN GENERAL</span>
-        <h2>Arquitectura, Estructura y Reparto del Equipo (3 Expositores)</h2>
-      </div>
-      <span class="role-tag role-1">Guía 1</span>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Expositor</th><th>Secciones a Cargo</th><th>Tiempo</th><th>Entregable del Grupo</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>👤 Guía 1 (Setup y Entorno)</strong></td><td>Descargas, Sec. 0 y Pasos 1–3</td><td>20 min</td><td>Hardware/audio listo, API Key de Groq, repo clonado, <code>.env</code> y librerías instaladas.</td></tr>
-          <tr><td><strong>👤 Guía 2 (IA, Voz y Red LAN)</strong></td><td>Pasos 4–6</td><td>20 min</td><td>Bot ejecutando, Voz Multilingüe, Radar LAN, monitor de tráfico y Speedtest real en Mbps.</td></tr>
-          <tr><td><strong>👤 Guía 3 (Domótica y Cierre)</strong></td><td>Pasos 7–9</td><td>20 min</td><td>Smart Home LAN + Spotify, Dashboard <code>:5001</code>, servicio <code>systemd</code>, 5 pruebas aprobadas y soporte en vivo.</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3>Estructura Exacta de la Carpeta del Proyecto</h3>
-    <div class="code-wrap">
-      <div class="code-bar"><span>ESTRUCTURA DEL REPOSITORIO</span><button class="copy-btn">Copiar</button></div>
-      <pre><code>androbot-ai-suite/
-├── agente_androbot.py              # Orquestador Python (5,905 líneas) + Dashboard HTML5 (:5001)
-├── requirements.txt                # Dependencias Python (Linux ARM64 y condicionales Windows)
-├── app.yaml                        # Manifiesto de aplicación UNO Q (puerto 5001)
-├── .env.example                    # Plantilla limpia de variables de entorno
-├── .env                            # Claves reales de cada alumno (protegido por .gitignore)
-├── config_suite_unoq.json          # Persistencia local (webhooks Smart Home LAN)
-├── instalar_autonomo_unoq.sh       # Instalador Debian ARM64 (apt + pip + servicio systemd)
-├── README.md                       # Resumen del repositorio
-└── docs/index.html                 # Esta guía web interactiva (GitHub Pages)</code></pre>
     </div>
   </section>
 
