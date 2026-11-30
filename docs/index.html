@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Androbot AI Suite — Guía Web Interactiva de Replicación Paso a Paso</title>
-  <meta name="description" content="Guía web interactiva paso a paso para replicar Androbot AI Suite en Arduino UNO Q (Debian ARM64 + Zephyr RTOS) o Laptop Windows/Linux, con descargas directas, comandos copiables y checklist." />
+  <meta name="description" content="Guía web interactiva paso a paso para replicar Androbot AI Suite en Arduino UNO Q (Debian ARM64) o Laptop Windows/Linux, con descargas directas, comandos copiables y checklist." />
   <style>
     :root {
       --bg: #0b1120;
@@ -717,7 +717,7 @@
       <button class="os-btn active" data-set-os="both">🔀 Ambos</button>
     </div>
     <button class="theme-btn" id="themeBtn">☀️ Modo Claro</button>
-    <a href="#paso-11" class="progress-pill" id="topProgress">✓ 0 / 9 pruebas</a>
+    <a href="#paso-9" class="progress-pill" id="topProgress">✓ 0 / 7 pruebas</a>
   </div>
 </header>
 
@@ -738,27 +738,25 @@
   </div>
   <a class="nav-link" href="#descargas"><span class="nav-num">⬇</span>Descargas Directas (HTTPS)</a>
   <a class="nav-link" href="#arquitectura"><span class="nav-num">00</span>Arquitectura y Equipo (3)</a>
-  <a class="nav-link" href="#paso-1"><span class="nav-num">01</span>Hardware y Conexiones</a>
-  <a class="nav-link" href="#paso-2"><span class="nav-num">02</span>API Keys Groq y Telegram</a>
+  <a class="nav-link" href="#paso-1"><span class="nav-num">01</span>Hardware y Audio USB</a>
+  <a class="nav-link" href="#paso-2"><span class="nav-num">02</span>API Keys de Groq Cloud</a>
   <a class="nav-link" href="#paso-3"><span class="nav-num">03</span>Clonado, .env y Librerías</a>
-  <a class="nav-link" href="#paso-4"><span class="nav-num">04</span>Firmware MCU y Flasheo</a>
 
   <div class="nav-group">
     <span>IA, Voz y Seguridad</span>
     <span class="role-tag role-2">Guía 2</span>
   </div>
-  <a class="nav-link" href="#paso-5"><span class="nav-num">05</span>Orquestador y Arranque</a>
-  <a class="nav-link" href="#paso-6"><span class="nav-num">06</span>Voz Multilingüe (VAD→TTS)</a>
-  <a class="nav-link" href="#paso-7"><span class="nav-num">07</span>Visión V4L2 y WebRTC</a>
-  <a class="nav-link" href="#paso-8"><span class="nav-num">08</span>Edge AI, IDS, Speedtest y TG</a>
+  <a class="nav-link" href="#paso-4"><span class="nav-num">04</span>Orquestador y Arranque</a>
+  <a class="nav-link" href="#paso-5"><span class="nav-num">05</span>Voz Multilingüe (VAD→TTS)</a>
+  <a class="nav-link" href="#paso-6"><span class="nav-num">06</span>Edge AI, IDS y Speedtest</a>
 
   <div class="nav-group">
     <span>Domótica y Evaluación</span>
     <span class="role-tag role-3">Guía 3</span>
   </div>
-  <a class="nav-link" href="#paso-9"><span class="nav-num">09</span>Smart Home LAN y Spotify</a>
-  <a class="nav-link" href="#paso-10"><span class="nav-num">10</span>Dashboard :5001 y systemd</a>
-  <a class="nav-link" href="#paso-11"><span class="nav-num">11</span>Checklist 9 Pruebas y FAQ</a>
+  <a class="nav-link" href="#paso-7"><span class="nav-num">07</span>Smart Home LAN y Spotify</a>
+  <a class="nav-link" href="#paso-8"><span class="nav-num">08</span>Dashboard :5001 y systemd</a>
+  <a class="nav-link" href="#paso-9"><span class="nav-num">09</span>Checklist 7 Pruebas y FAQ</a>
 </aside>
 
 <main class="main" id="inicio">
@@ -768,15 +766,15 @@
     <span class="hero-eyebrow">Manual Interactivo de Taller &amp; Evaluación • TESVG Industria 4.0</span>
     <h1>Replicación Paso a Paso de Androbot AI Suite</h1>
     <p>
-      Guía ejecutable para construir, configurar, flashear y operar exactamente el mismo sistema ciberfísico en
-      <strong>Arduino UNO Q (Debian 12 ARM64 + Zephyr RTOS)</strong> o en <strong>Laptop Windows / Linux</strong>.
-      Usa el selector superior para filtrar los comandos de tu equipo, copia cualquier instrucción en un clic y palomea las 9 pruebas finales.
+      Guía ejecutable para construir, configurar y operar el ecosistema autónomo Edge AI en
+      <strong>Arduino UNO Q (Debian 12 ARM64)</strong> o en <strong>Laptop Windows / Linux</strong>.
+      Usa el selector superior para filtrar los comandos de tu equipo, copia cualquier instrucción en un clic y palomea las 7 pruebas finales.
     </p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#descargas">⬇ Ir al Centro de Descargas (HTTPS)</a>
       <a class="btn btn-green" href="https://github.com/moyetes800-crypto/androbot-ai-suite/archive/refs/heads/main.zip" target="_blank" rel="noopener">📦 Descargar Proyecto (.ZIP)</a>
       <a class="btn btn-ghost" href="https://console.groq.com/keys" target="_blank" rel="noopener">🔑 Sacar API Key Groq</a>
-      <a class="btn btn-ghost" href="https://raw.githubusercontent.com/moyetes800-crypto/androbot-ai-suite/main/Manual_Replicacion_Paso_a_Paso_Androbot_AI_Suite.docx" target="_blank" rel="noopener">📄 Manual en Word (.docx)</a>
+      <a class="btn btn-ghost" href="https://github.com/moyetes800-crypto/androbot-ai-suite/blob/main/MANUAL_REPLICACION_ANDROBOT_AI_SUITE.md" target="_blank" rel="noopener">📄 Manual en Markdown (.md)</a>
     </div>
   </div>
 
@@ -795,7 +793,7 @@
       <div class="dl-card">
         <div>
           <div class="dl-top"><span class="dl-title">1. Proyecto Androbot AI Suite</span><span class="pill pill-req">Obligatorio</span></div>
-          <p class="dl-desc">Código fuente completo (<code>agente_androbot.py</code>, <code>proyecto_autonomo/proyecto_autonomo.ino</code>, <code>requirements.txt</code>, instalador).</p>
+          <p class="dl-desc">Código fuente limpio (<code>agente_androbot.py</code>, <code>requirements.txt</code>, <code>app.yaml</code>, <code>config_suite_unoq.json</code>, instalador).</p>
         </div>
         <div class="dl-url">https://github.com/moyetes800-crypto/androbot-ai-suite</div>
         <div class="dl-links">
@@ -807,7 +805,7 @@
       <div class="dl-card">
         <div>
           <div class="dl-top"><span class="dl-title">2. Groq Cloud (API Keys Gratis)</span><span class="pill pill-req">Obligatorio</span></div>
-          <p class="dl-desc">Motor de voz Whisper STT, LLM Qwen 3.8 / GPT-OSS y Visión Multimodal. Crea 1 o 2 claves <code>gsk_...</code> para failover.</p>
+          <p class="dl-desc">Motor de voz Whisper STT y razonamiento LLM Qwen 3.8 / GPT-OSS. Crea 1 o 2 claves <code>gsk_...</code> para failover automático.</p>
         </div>
         <div class="dl-url">https://console.groq.com/keys</div>
         <div class="dl-links">
@@ -839,30 +837,7 @@
 
       <div class="dl-card">
         <div>
-          <div class="dl-top"><span class="dl-title">5. Arduino CLI (Compilar MCU)</span><span class="pill pill-unoq">Solo UNO Q</span></div>
-          <p class="dl-desc">Compila y flashea <code>proyecto_autonomo.ino</code> con el core <code>arduino:zephyr</code> y la librería <code>DHT sensor library</code>.</p>
-        </div>
-        <div class="dl-url">https://arduino.github.io/arduino-cli/latest/installation/</div>
-        <div class="dl-links">
-          <a class="btn btn-primary btn-sm" href="https://github.com/arduino/arduino-cli/releases" target="_blank" rel="noopener">⬇ Releases Binarios</a>
-          <a class="btn btn-ghost btn-sm" style="color:var(--heading);border-color:var(--border);" href="https://arduino.github.io/arduino-cli/latest/installation/" target="_blank" rel="noopener">Docs</a>
-        </div>
-      </div>
-
-      <div class="dl-card">
-        <div>
-          <div class="dl-top"><span class="dl-title">6. Telegram (@BotFather)</span><span class="pill pill-opt">Opcional</span></div>
-          <p class="dl-desc">Envía <code>/newbot</code> para obtener tu Token, abre tu bot nuevo y escríbele <code>Hola</code> para autodetectar el Chat ID.</p>
-        </div>
-        <div class="dl-url">https://t.me/BotFather</div>
-        <div class="dl-links">
-          <a class="btn btn-primary btn-sm" href="https://t.me/BotFather" target="_blank" rel="noopener">📲 Abrir @BotFather</a>
-        </div>
-      </div>
-
-      <div class="dl-card">
-        <div>
-          <div class="dl-top"><span class="dl-title">7. Spotify (Desktop / Web)</span><span class="pill pill-opt">Opcional</span></div>
+          <div class="dl-top"><span class="dl-title">5. Spotify (Desktop / Web)</span><span class="pill pill-opt">Opcional</span></div>
           <p class="dl-desc">Permite probar control de reproducción determinista por voz (<code>spotify:track:&lt;ID&gt;</code>, pausa, siguiente, volumen).</p>
         </div>
         <div class="dl-url">https://www.spotify.com/download/</div>
@@ -874,7 +849,7 @@
 
       <div class="dl-card">
         <div>
-          <div class="dl-top"><span class="dl-title">8. Visual Studio Code</span><span class="pill pill-opt">Opcional</span></div>
+          <div class="dl-top"><span class="dl-title">6. Visual Studio Code</span><span class="pill pill-opt">Opcional</span></div>
           <p class="dl-desc">Editor recomendado para editar <code>.env</code>, revisar <code>agente_androbot.py</code> y ejecutar la terminal integrada.</p>
         </div>
         <div class="dl-url">https://code.visualstudio.com/download</div>
@@ -886,7 +861,7 @@
 
     <div class="callout callout-guide">
       <span class="callout-title">🎓 Nota para el Guía (Kit de Respaldo del Equipo)</span>
-      Lleven una <strong>memoria USB</strong> con la carpeta limpia del proyecto (sin tu <code>.env</code> personal) y <code>arduino-cli.exe</code> por si el Wi-Fi del salón se satura al descargar.
+      Lleven una <strong>memoria USB</strong> con la carpeta limpia del proyecto (sin tu <code>.env</code> personal) por si el Wi-Fi del salón se satura al clonar o descargar.
     </div>
   </section>
 
@@ -895,7 +870,7 @@
     <div class="step-header">
       <div>
         <span class="step-badge">SECCIÓN 00 • VISIÓN GENERAL</span>
-        <h2>Arquitectura Dual, Estructura y Reparto del Equipo (3 Expositores)</h2>
+        <h2>Arquitectura Edge AI, Estructura y Reparto del Equipo (3 Expositores)</h2>
       </div>
       <span class="role-tag role-1">Guía 1</span>
     </div>
@@ -906,30 +881,25 @@
           <tr><th>Expositor</th><th>Secciones a Cargo</th><th>Tiempo</th><th>Entregable del Grupo</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>👤 Guía 1 (Setup y Hardware)</strong></td><td>Descargas, Sec. 0 y Pasos 1–4</td><td>25–30 min</td><td>Hardware listo, API Keys, clonado, <code>.env</code>, librerías y firmware flasheado (<code>DHT.h</code>).</td></tr>
-          <tr><td><strong>👤 Guía 2 (IA, Voz y Seguridad)</strong></td><td>Pasos 5–8</td><td>25–30 min</td><td>Bot ejecutando, Voz Multilingüe, Visión IA, Edge AI + Estrés, Radar LAN, Speedtest, Centinela y Telegram.</td></tr>
-          <tr><td><strong>👤 Guía 3 (Domótica y Cierre)</strong></td><td>Pasos 9–11</td><td>20–25 min</td><td>Smart Home LAN + Spotify, Dashboard <code>:5001</code>, servicio <code>systemd</code>, 9 pruebas aprobadas y soporte en vivo.</td></tr>
+          <tr><td><strong>👤 Guía 1 (Setup y Entorno)</strong></td><td>Descargas, Sec. 0 y Pasos 1–3</td><td>20–25 min</td><td>Hardware/audio listo, API Key de Groq, repo clonado, <code>.env</code> y librerías instaladas.</td></tr>
+          <tr><td><strong>👤 Guía 2 (IA, Voz y Seguridad)</strong></td><td>Pasos 4–6</td><td>20–25 min</td><td>Bot ejecutando, Voz Multilingüe, Telemetría Edge AI + Estrés, Radar LAN, Speedtest y Centinela IDS.</td></tr>
+          <tr><td><strong>👤 Guía 3 (Domótica y Cierre)</strong></td><td>Pasos 7–9</td><td>20–25 min</td><td>Smart Home LAN + Spotify, Dashboard <code>:5001</code>, servicio <code>systemd</code>, 7 pruebas aprobadas y soporte en vivo.</td></tr>
         </tbody>
       </table>
     </div>
 
     <h3>Estructura Exacta de la Carpeta del Proyecto</h3>
-    <div class="callout callout-warn">
-      <span class="callout-title">⚠️ Regla crítica de Arduino CLI</span>
-      <code>proyecto_autonomo.ino</code> <strong>DEBE</strong> estar dentro de una subcarpeta con su mismo nombre (<code>proyecto_autonomo/proyecto_autonomo.ino</code>). Si se deja suelto en la raíz, fallarán tanto <code>arduino-cli</code> como <code>agente_androbot.py</code>.
-    </div>
     <div class="code-wrap">
       <div class="code-bar"><span>ESTRUCTURA DEL REPOSITORIO</span><button class="copy-btn">Copiar</button></div>
       <pre><code>androbot-ai-suite/
-├── agente_androbot.py              # Orquestador Python (8,979 líneas) + Dashboard HTML5 (:5001)
-├── proyecto_autonomo/
-│   └── proyecto_autonomo.ino       # Firmware C++ determinista para Zephyr RTOS (528 líneas)
+├── agente_androbot.py              # Orquestador Python (7,024 líneas) + Dashboard HTML5 (:5001)
 ├── requirements.txt                # Dependencias Python (Linux ARM64 y condicionales Windows)
 ├── app.yaml                        # Manifiesto de aplicación UNO Q (puerto 5001)
-├── .env.example                    # Plantilla de variables de entorno
+├── .env.example                    # Plantilla limpia de variables de entorno
 ├── .env                            # Claves reales de cada alumno (protegido por .gitignore)
-├── config_suite_unoq.json          # Persistencia (Centinela, Telegram, presencia, Smart Home)
+├── config_suite_unoq.json          # Persistencia local (Centinela IDS y Smart Home LAN)
 ├── instalar_autonomo_unoq.sh       # Instalador Debian ARM64 (apt + pip + servicio systemd)
+├── README.md                       # Resumen del repositorio
 └── docs/index.html                 # Esta guía web interactiva (GitHub Pages)</code></pre>
     </div>
   </section>
@@ -938,42 +908,25 @@
   <section class="step-card" id="paso-1">
     <div class="step-header">
       <div>
-        <span class="step-badge">PASO 01 • HARDWARE HÍBRIDO</span>
-        <h2>Preparación de Hardware y Conexiones</h2>
+        <span class="step-badge">PASO 01 • HARDWARE Y AUDIO</span>
+        <h2>Preparación de Hardware y Audio USB</h2>
       </div>
       <span class="role-tag role-1">Guía 1</span>
     </div>
 
     <h3>1.1 Modo Arduino UNO Q Autónomo (Hub USB-C)</h3>
     <ul>
-      <li><strong>Alimentación 5.0 V @ 3.0 A (15 W):</strong> Evita reinicios por caídas de voltaje con HDMI + audio USB + cámara (picos de ~2.28 A / 11.4 W).</li>
-      <li><strong>Periféricos en Hub USB-C:</strong> Micrófono USB, bocina/DAC USB, monitor HDMI y opcionalmente webcam UVC o celular Android en modo <em>Cámara web USB</em>.</li>
-      <li><strong>Modo sin protoboard:</strong> Si no conectas LCD ni LEDs, el firmware no se bloquea y pasa en &lt;15 ms a modo Pantalla Grande HDMI.</li>
+      <li><strong>Alimentación 5.0 V @ 3.0 A (15 W):</strong> Evita reinicios por caídas de voltaje al operar HDMI + audio USB + Wi-Fi bajo carga de inferencia.</li>
+      <li><strong>Periféricos en Hub USB-C:</strong> Micrófono USB (captura PCM 16 kHz), bocina/DAC USB (voz TTS, sirena Centinela y Spotify) y monitor/TV por HDMI para proyectar el Dashboard <code>:5001</code>.</li>
+      <li><strong>Red LAN / Wi-Fi:</strong> Conecta el Arduino UNO Q a la misma red local que tu laptop y dispositivos Smart TV / IoT.</li>
     </ul>
 
-    <h3>1.2 Pinout Físico Opcional (LCD 16×2 I2C y Protoboard)</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Pin UNO Q</th><th>Componente</th><th>Conexión Exacta</th><th>Uso en el Bot</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>SDA/SCL</code> o <code>A4/A5</code></td><td>LCD 16×2 I2C (<code>PCF8574</code>)</td><td><code>VCC→5V</code>, <code>GND→GND</code>, bus I2C (<code>0x27</code>/<code>0x3F</code>)</td><td>Reloj <code>HH:MM:SS</code> + temp (L1) y carrusel de mensajes (L2).</td></tr>
-          <tr><td><code>D10</code></td><td>LED Rojo</td><td><code>D10 → R 220 Ω → Ánodo (+) → GND</code></td><td>Comando <code>ROJO_ON/OFF</code> y estrobo Patrulla.</td></tr>
-          <tr><td><code>D11</code></td><td>LED Azul</td><td><code>D11 → R 220 Ω → Ánodo (+) → GND</code></td><td>Comando <code>AZUL_ON/OFF</code> y estrobo Patrulla.</td></tr>
-          <tr><td><code>D13</code></td><td>LED Auxiliar</td><td><code>D13 → R 220 Ω → Ánodo (+) → GND</code></td><td>Encendido total (<code>ON</code>) y <code>BLINK</code>.</td></tr>
-          <tr><td><code>D2</code></td><td>Sensor <code>DHT11</code></td><td><code>VCC→5V</code>, <code>GND→GND</code>, <code>DATA→D2</code> (pull-up <code>10 kΩ</code>)</td><td>Temperatura y humedad ambiental.</td></tr>
-          <tr><td><code>A0</code></td><td>Sensor <code>LM35</code> (respaldo)</td><td><code>VCC→5V</code>, <code>GND→GND</code>, <code>Vout→A0</code></td><td>Respaldo automático si <code>DHT11</code> no responde.</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3>1.3 Modo Laptop Windows / Linux (con o sin placa USB)</h3>
-    <p>Usa micrófono, bocinas y webcam integrados de la laptop. Si conectas un Arduino UNO Q por USB, <code>agente_androbot.py</code> detecta automáticamente <code>COMx</code> o <code>/dev/ttyACM0</code> (VID <code>0x2341</code>) a 9600 bps.</p>
+    <h3>1.2 Modo Laptop Windows / Linux</h3>
+    <p>No necesitas cables adicionales ni electrónica externa: el agente usa directamente el micrófono y las bocinas integradas de tu laptop, y despliega el Dashboard interactivo en <code>http://127.0.0.1:5001</code> con telemetría, Radar LAN, Speedtest, Centinela IDS, Smart Home y Spotify.</p>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 1</span>
-      Todos los equipos tienen corriente estable, Wi-Fi/LAN activo, micrófono + bocina conectados (o integrados) y, si usan placa física, conectada correctamente.
+      Todos los equipos tienen corriente estable, Wi-Fi/LAN activo y micrófono + bocina conectados (o integrados en laptop).
     </div>
   </section>
 
@@ -982,7 +935,7 @@
     <div class="step-header">
       <div>
         <span class="step-badge">PASO 02 • CREDENCIALES</span>
-        <h2>Creación de API Keys en Groq Cloud y Bot de Telegram</h2>
+        <h2>Creación de API Key en Groq Cloud</h2>
       </div>
       <span class="role-tag role-1">Guía 1</span>
     </div>
@@ -991,19 +944,12 @@
     <ol>
       <li>Abre <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">https://console.groq.com/keys</a> e inicia sesión con Google o GitHub.</li>
       <li>Pulsa <strong>Create API Key</strong>, escribe un nombre (ej. <code>androbot-clase</code>) y copia la clave que inicia con <code>gsk_...</code>.</li>
-      <li><em>Recomendado:</em> Crea una segunda clave de respaldo para activar la rotación/failover automático ante límites <code>HTTP 429</code>.</li>
-    </ol>
-
-    <h3>2.2 Bot de Telegram para Alertas y Fotos (Opcional)</h3>
-    <ol>
-      <li>Abre <a href="https://t.me/BotFather" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">https://t.me/BotFather</a> en Telegram y envía <code>/newbot</code>.</li>
-      <li>Elige un nombre y un usuario terminado en <code>bot</code> (ej. <code>androbot_equipo1_bot</code>) y guarda el <strong>Token</strong> (<code>123456789:AAH...</code>).</li>
-      <li><strong>Paso indispensable:</strong> Entra al chat de tu nuevo bot y presiona <strong>Iniciar</strong> (o envíale <code>Hola</code>). Sin este mensaje, Telegram no devuelve el <code>Chat ID</code> en <code>getUpdates</code>.</li>
+      <li><em>Recomendado:</em> Crea una segunda clave de respaldo (<code>GROQ_API_KEY_2</code>) para activar la rotación/failover automático ante límites <code>HTTP 429</code>.</li>
     </ol>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 2</span>
-      Cada compañero tiene su clave <code>gsk_...</code> copiada y, si usará alertas al celular, su Token de <code>@BotFather</code> con un mensaje <code>Hola</code> enviado al bot.
+      Cada compañero tiene copiada su clave <code>gsk_...</code> de Groq lista para pegarla en el generador de <code>.env</code>.
     </div>
   </section>
 
@@ -1056,10 +1002,6 @@ dir</code></pre>
           <label for="envPort">PORT (Dashboard Web)</label>
           <input id="envPort" type="text" value="5001" />
         </div>
-        <div class="field">
-          <label for="envTgTok">TELEGRAM_BOT_TOKEN (Opcional)</label>
-          <input id="envTgTok" type="text" placeholder="Opcional (o vincular en web)" />
-        </div>
       </div>
       <div class="code-wrap" style="margin-bottom:10px;">
         <div class="code-bar"><span>VISTA PREVIA DE .env</span><button class="copy-btn" id="copyEnvBtn">Copiar .env</button></div>
@@ -1076,9 +1018,9 @@ dir</code></pre>
         <div class="code-bar"><span>BASH — PAQUETES APT Y REQUIREMENTS.TXT</span><button class="copy-btn">Copiar</button></div>
         <pre><code>sudo apt-get update -y
 sudo apt-get install -y \
-    python3-pip python3-numpy python3-serial python3-psutil \
+    python3-pip python3-numpy python3-psutil \
     portaudio19-dev alsa-utils pulseaudio-utils \
-    v4l-utils dbus libx11-6 libxtst6 mpv espeak-ng playerctl
+    dbus libx11-6 libxtst6 mpv espeak-ng playerctl
 
 pip3 install --upgrade -r requirements.txt --break-system-packages || \
 pip3 install --upgrade -r requirements.txt</code></pre>
@@ -1096,16 +1038,13 @@ pip3 install --upgrade -r requirements.txt</code></pre>
 # Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-
-# Opcional: para usar la cámara web en Windows con OpenCV
-pip install opencv-python</code></pre>
+pip install -r requirements.txt</code></pre>
       </div>
     </div>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 3 (Prueba rápida de imports)</span>
-      Ejecuta <code>python3 -c "import groq, serial, numpy, sounddevice, psutil; print('OK')"</code> (Linux) o <code>python -c "import groq, serial, numpy, sounddevice, psutil, win32com.client; print('OK')"</code> (Windows). Debe imprimir <strong>OK</strong>.
+      Ejecuta <code>python3 -c "import groq, numpy, sounddevice, psutil; print('OK')"</code> (Linux) o <code>python -c "import groq, numpy, sounddevice, psutil, win32com.client; print('OK')"</code> (Windows). Debe imprimir <strong>OK</strong>.
     </div>
   </section>
 
@@ -1113,72 +1052,13 @@ pip install opencv-python</code></pre>
   <section class="step-card" id="paso-4">
     <div class="step-header">
       <div>
-        <span class="step-badge">PASO 04 • FIRMWARE ZEPHYR RTOS</span>
-        <h2>Firmware Determinista (proyecto_autonomo.ino) y Flasheo</h2>
-      </div>
-      <span class="role-tag role-1">Guía 1</span>
-    </div>
-    <p><em>(Si estás replicando solo en laptop sin placa Arduino UNO Q física, lee el resumen técnico y continúa al Paso 5.)</em></p>
-
-    <div class="callout callout-warn">
-      <span class="callout-title">⚠️ Librería obligatoria para compilar sin errores</span>
-      La línea 3 de <code>proyecto_autonomo/proyecto_autonomo.ino</code> incluye <code>#include &lt;DHT.h&gt;</code>. Si no instalas <code>"DHT sensor library"</code> antes de compilar, <code>arduino-cli</code> marcará error. Además, pasa siempre la <strong>carpeta</strong> <code>proyecto_autonomo</code> (no el archivo <code>.ino</code> suelto).
-    </div>
-
-    <div data-platform="linux">
-      <span class="os-banner os-linux">🐧 Arduino UNO Q / Linux</span>
-      <div class="code-wrap">
-        <div class="code-bar"><span>BASH — INSTALAR ARDUINO-CLI, CORE ZEPHYR, DHT Y FLASHEAR</span><button class="copy-btn">Copiar</button></div>
-        <pre><code>which arduino-cli || curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sudo BINDIR=/usr/local/bin sh
-
-arduino-cli core update-index
-arduino-cli core install arduino:zephyr
-arduino-cli lib install "DHT sensor library"
-
-arduino-cli board list
-arduino-cli compile --fqbn arduino:zephyr:unoq proyecto_autonomo
-arduino-cli upload -p /dev/ttyACM0 --fqbn arduino:zephyr:unoq proyecto_autonomo</code></pre>
-      </div>
-    </div>
-
-    <div data-platform="windows">
-      <span class="os-banner os-win">🪟 Windows (PowerShell con Arduino UNO Q por USB)</span>
-      <div class="code-wrap">
-        <div class="code-bar"><span>POWERSHELL — CORE ZEPHYR, DHT Y FLASHEO</span><button class="copy-btn">Copiar</button></div>
-        <pre><code>.\arduino-cli.exe core update-index
-.\arduino-cli.exe core install arduino:zephyr
-.\arduino-cli.exe lib install "DHT sensor library"
-
-.\arduino-cli.exe board list
-.\arduino-cli.exe compile --fqbn arduino:zephyr:unoq proyecto_autonomo
-.\arduino-cli.exe upload -p COM4 --fqbn arduino:zephyr:unoq proyecto_autonomo</code></pre>
-      </div>
-    </div>
-
-    <h3>¿Qué hace internamente el Firmware (respuesta &lt; 1 ms)?</h3>
-    <ul>
-      <li><strong>Driver HD44780 I2C multibus:</strong> <code>detectarLcdI2C()</code> escanea <code>Wire2</code> (<code>A4/A5</code>), <code>Wire</code> (<code>SDA/SCL</code>) y <code>Wire1</code> en direcciones <code>0x20–0x3F</code> sin bloquear si no hay pantalla física.</li>
-      <li><strong>Canal dual IPC + Serial:</strong> <code>Bridge.provide_safe("comando", ...)</code> y <code>Bridge.provide_safe("obtener_temp", ...)</code> más <code>Serial.begin(9600)</code>.</li>
-      <li><strong>Máquinas de estado con <code>millis()</code> (cero <code>delay()</code>):</strong> Reloj cada <code>1000 ms</code>, carrusel LCD cada <code>300 ms</code>, lectura DHT11/LM35 cada <code>2500 ms</code>, Patrulla cada <code>70 ms</code>, Parpadeo cada <code>400 ms</code>.</li>
-    </ul>
-
-    <div class="callout callout-check">
-      <span class="callout-title">✅ Checkpoint Paso 4</span>
-      Compilación y subida exitosas sin errores. Si hay LCD físico conectado, muestra <code>12:30:00  24.5C</code> y <code>Androbot UNO Q</code>.
-    </div>
-  </section>
-
-  <!-- PASO 5 -->
-  <section class="step-card" id="paso-5">
-    <div class="step-header">
-      <div>
-        <span class="step-badge">PASO 05 • ORQUESTADOR CENTRAL</span>
+        <span class="step-badge">PASO 04 • ORQUESTADOR CENTRAL</span>
         <h2>Arranque de agente_androbot.py y Arquitectura de Hilos</h2>
       </div>
       <span class="role-tag role-2">Guía 2</span>
     </div>
 
-    <p>Al ejecutarse <code>main()</code> en <code>agente_androbot.py</code>, el bot aplica candado de instancia única (<code>fcntl.flock</code> en <code>/tmp/androbot_unoq_single.lock</code>), carga <code>.env</code> y <code>config_suite_unoq.json</code>, selecciona audio USB, levanta el servidor web <code>:5001</code> con <strong>5 hilos de monitoreo en segundo plano</strong> (Edge AI, Tráfico, Ping/IDS/Radar, Clima, Cámara) y conecta el puente IPC/Serial con el MCU.</p>
+    <p>Al ejecutarse <code>main()</code> en <code>agente_androbot.py</code>, el bot aplica candado de instancia única (<code>fcntl.flock</code> en <code>/tmp/androbot_unoq_single.lock</code>), carga <code>.env</code> y <code>config_suite_unoq.json</code>, selecciona audio USB y levanta el servidor web <code>:5001</code> con <strong>5 hilos de monitoreo en segundo plano</strong> (Edge AI, Tráfico, Ping/IDS/Radar, Clima y Spotify).</p>
 
     <div data-platform="linux">
       <span class="os-banner os-linux">🐧 Arduino UNO Q / Linux</span>
@@ -1206,20 +1086,20 @@ python agente_androbot.py --teclado</code></pre>
 
     <div class="callout callout-guide">
       <span class="callout-title">🎓 Nota para el Guía (Orden de prioridad de comandos)</span>
-      Antes de gastar tokens de Groq, el bot resuelve localmente: <strong>(1)</strong> comandos de sesión → <strong>(2)</strong> Suite/Spotify/Red/Visión/Smart Home (<code>ejecutar_accion_pc_y_musica</code>) → <strong>(3)</strong> LEDs/LCD/Temp (<code>traducir_comando_especial_led</code>) → <strong>(4)</strong> solo si es conversación abierta o código explícito entra a <code>llamar_ia()</code>.
+      Antes de gastar tokens de Groq, el bot resuelve localmente: <strong>(1)</strong> comandos de sesión (<code>modo voz</code>, <code>modo texto</code>, <code>menu</code>, <code>salir</code>) → <strong>(2)</strong> Edge AI / Red / Speedtest / Centinela / Smart Home / Spotify / Clima / Hora / Temporizador (<code>ejecutar_accion_pc_y_musica</code>) → <strong>(3)</strong> solo si es conversación abierta o traducción entra a <code>llamar_ia()</code>.
     </div>
 
     <div class="callout callout-check">
-      <span class="callout-title">✅ Checkpoint Paso 5</span>
+      <span class="callout-title">✅ Checkpoint Paso 4</span>
       Aparece el banner en consola, se abre automáticamente <code>http://127.0.0.1:5001</code> y no hay errores de librerías ni de API Key.
     </div>
   </section>
 
-  <!-- PASO 6 -->
-  <section class="step-card" id="paso-6">
+  <!-- PASO 5 -->
+  <section class="step-card" id="paso-5">
     <div class="step-header">
       <div>
-        <span class="step-badge">PASO 06 • VOZ MULTILINGÜE</span>
+        <span class="step-badge">PASO 05 • VOZ MULTILINGÜE</span>
         <h2>Pipeline Manos Libres: VAD → Whisper STT → LLM → TTS</h2>
       </div>
       <span class="role-tag role-2">Guía 2</span>
@@ -1232,8 +1112,30 @@ python agente_androbot.py --teclado</code></pre>
     </ul>
 
     <div class="callout callout-check">
-      <span class="callout-title">✅ Checkpoint Paso 6</span>
+      <span class="callout-title">✅ Checkpoint Paso 5</span>
       Di o escribe: <em>"¿Cómo se dice buenos días en japonés?"</em>. Androbot responde en español y pronuncia la frase japonesa con voz nativa.
+    </div>
+  </section>
+
+  <!-- PASO 6 -->
+  <section class="step-card" id="paso-6">
+    <div class="step-header">
+      <div>
+        <span class="step-badge">PASO 06 • EDGE AI, RED Y CENTINELA</span>
+        <h2>Telemetría Edge AI, Centinela IDS, Radar LAN y Speedtest Real</h2>
+      </div>
+      <span class="role-tag role-2">Guía 2</span>
+    </div>
+
+    <ul>
+      <li><strong>Telemetría Edge AI (<code>obtener_telemetria_edge_ai</code>):</strong> Lee <code>/sys/class/thermal</code>, <code>/proc/stat</code>, <code>/proc/meminfo</code> y disco (con respaldo multiplataforma vía <code>psutil</code>); clasifica salud en <code>OPTIMO</code>, <code>PRE-FALLA</code> y <code>CRITICO</code>, con prueba de estrés segura de <strong>15 s</strong>.</li>
+      <li><strong>Speedtest Real Cloudflare (<code>ejecutar_speedtest_real_mbps</code>):</strong> Ping/Jitter + 3 hilos de descarga (<code>4.2 s</code>) contra <code>speed.cloudflare.com/__down</code> + 2 hilos de subida (<code>3.0 s</code>) contra <code>__up</code> con velocímetro animado.</li>
+      <li><strong>Centinela IDS (<code>auditar_amenazas_peligrosas_nodo</code>):</strong> Detecta escaneo ≥5 puertos en 20 s, ráfagas ≥150 <code>TCP OutRsts</code> (Nmap), fuerza bruta SSH (≥12 sockets o ≥5 fallos en 60 s), SYN Flood (≥25 <code>SYN_RECV</code> o ≥60 conexiones) e IPs vigiladas. Dispara sirena bitonal, alerta verbal y barra roja de emergencia en pantalla.</li>
+    </ul>
+
+    <div class="callout callout-check">
+      <span class="callout-title">✅ Checkpoint Paso 6</span>
+      Prueba <em>"Simular intruso"</em> (sirena + barra roja en pantalla) → silencia con <em>"Silenciar alarma"</em> → ejecuta <em>"Haz una prueba de velocidad"</em>.
     </div>
   </section>
 
@@ -1241,67 +1143,7 @@ python agente_androbot.py --teclado</code></pre>
   <section class="step-card" id="paso-7">
     <div class="step-header">
       <div>
-        <span class="step-badge">PASO 07 • VISIÓN ARTIFICIAL</span>
-        <h2>Captura V4L2 Nativo (&lt;2% CPU), WebRTC y Groq Vision</h2>
-      </div>
-      <span class="role-tag role-2">Guía 2</span>
-    </div>
-
-    <ol>
-      <li><strong>Capa 1 — V4L2 Hardware en Linux (<code>_SesionV4L2Linux</code>):</strong> Abre <code>/dev/video*</code> con <code>fcntl.ioctl</code> (<code>VIDIOC_S_FMT</code> en MJPEG <code>640×480</code>) y <code>mmap</code> directo sin OpenCV, liberando el sensor tras <code>8.0 s</code> sin uso.</li>
-      <li><strong>Capa 2 — Respaldo OpenCV / FFmpeg:</strong> En Windows usa <code>cv2.VideoCapture(0, cv2.CAP_DSHOW)</code>; en Linux usa <code>ffmpeg -f v4l2</code> si la cámara solo entrega YUYV.</li>
-      <li><strong>Capa 3 — Cámara WebRTC desde el Navegador:</strong> Permite usar la cámara del celular o laptop abriendo el Dashboard web y enviando frames Base64 a <code>cam_browser_frame</code>.</li>
-      <li><strong>Modelos de Visión (<code>analizar_camara_con_ia</code>):</strong> Rota entre <code>qwen/qwen3.8-27b</code>, <code>meta-llama/llama-4-scout-17b-16e-instruct</code> y <code>meta-llama/llama-4-maverick-17b-16e-instruct</code>.</li>
-    </ol>
-
-    <div data-platform="linux">
-      <span class="os-banner os-linux">🐧 Verificar cámara USB / Pixel en Linux</span>
-      <div class="code-wrap">
-        <div class="code-bar"><span>BASH — LISTAR CÁMARAS V4L2</span><button class="copy-btn">Copiar</button></div>
-        <pre><code>v4l2-ctl --list-devices</code></pre>
-      </div>
-    </div>
-
-    <div class="callout callout-check">
-      <span class="callout-title">✅ Checkpoint Paso 7</span>
-      Muestra un objeto o texto a la cámara y ordena <em>"¿Qué tengo en la mano?"</em> o <em>"Lee este texto"</em>. Verifica la miniatura en vivo y la descripción hablada.
-    </div>
-  </section>
-
-  <!-- PASO 8 -->
-  <section class="step-card" id="paso-8">
-    <div class="step-header">
-      <div>
-        <span class="step-badge">PASO 08 • EDGE AI, IDS Y TELEGRAM</span>
-        <h2>Telemetría Edge AI, Centinela IDS, Radar LAN, Speedtest y Telegram</h2>
-      </div>
-      <span class="role-tag role-2">Guía 2</span>
-    </div>
-
-    <ul>
-      <li><strong>Telemetría Edge AI (<code>obtener_telemetria_edge_ai</code>):</strong> Lee <code>/sys/class/thermal</code>, <code>/proc/stat</code>, <code>/proc/meminfo</code> y disco; clasifica salud en <code>OPTIMO</code>, <code>PRE-FALLA</code> y <code>CRITICO</code>, con prueba de estrés segura de <strong>15 s</strong>.</li>
-      <li><strong>Speedtest Real Cloudflare (<code>ejecutar_speedtest_real_mbps</code>):</strong> Ping/Jitter + 3 hilos de descarga (<code>4.2 s</code>) contra <code>speed.cloudflare.com/__down</code> + 2 hilos de subida (<code>3.0 s</code>) contra <code>__up</code> con velocímetro Canvas.</li>
-      <li><strong>Centinela IDS (<code>auditar_amenazas_peligrosas_nodo</code>):</strong> Detecta escaneo ≥5 puertos en 20 s, ráfagas ≥150 <code>TCP OutRsts</code> (Nmap), fuerza bruta SSH (≥12 sockets o ≥5 fallos en 60 s), SYN Flood (≥25 <code>SYN_RECV</code> o ≥60 conexiones) e IPs vigiladas. Dispara sirena bitonal, pantalla roja y alerta a Telegram con foto.</li>
-    </ul>
-
-    <h3>Vincular Telegram en 30 segundos (desde el Dashboard)</h3>
-    <ol>
-      <li>Abre <code>http://127.0.0.1:5001</code> → módulo <strong>🛡️ Centinela y Telegram</strong>.</li>
-      <li>Pega tu Token de <code>@BotFather</code> (asegúrate de haber escrito <code>Hola</code> a tu bot) y pulsa <strong>Autodetectar Chat ID</strong>.</li>
-      <li>Pulsa <strong>Enviar Reporte</strong> y <strong>Enviar Foto</strong> para comprobar recepción en tu celular.</li>
-    </ol>
-
-    <div class="callout callout-check">
-      <span class="callout-title">✅ Checkpoint Paso 8</span>
-      Prueba <em>"Simular intruso"</em> (sirena + pantalla roja + alerta Telegram) → silencia con <em>"Silenciar alarma"</em> → ejecuta <em>"Haz una prueba de velocidad"</em>.
-    </div>
-  </section>
-
-  <!-- PASO 9 -->
-  <section class="step-card" id="paso-9">
-    <div class="step-header">
-      <div>
-        <span class="step-badge">PASO 09 • DOMÓTICA Y MULTIMEDIA</span>
+        <span class="step-badge">PASO 07 • DOMÓTICA Y MULTIMEDIA</span>
         <h2>Smart Home LAN sin Nube y Control Inteligente de Spotify</h2>
       </div>
       <span class="role-tag role-3">Guía 3</span>
@@ -1326,22 +1168,22 @@ python agente_androbot.py --teclado</code></pre>
     <p><strong>Spotify:</strong> <code>_resolver_track_spotify()</code> resuelve el URI exacto <code>spotify:track:&lt;ID&gt;</code>; en Linux controla por D-Bus MPRIS (<code>playerctl</code>) con respaldo colorimétrico X11 (<code>libX11</code>/<code>libXtst</code>); en Windows usa teclas multimedia + <code>Pillow.ImageGrab</code>.</p>
 
     <div class="callout callout-check">
-      <span class="callout-title">✅ Checkpoint Paso 9</span>
-      Escanea dispositivos en el modal <strong>Smart Home LAN</strong> y prueba <em>"Reproduce Lamento Boliviano"</em>, <em>"Pausa la música"</em> y <em>"Sube el volumen"</em>.
+      <span class="callout-title">✅ Checkpoint Paso 7</span>
+      Escanea dispositivos en el modal <strong>Centinela &amp; Smart Home</strong> y prueba <em>"Reproduce Lamento Boliviano"</em>, <em>"Pausa la música"</em> y <em>"Sube el volumen"</em>.
     </div>
   </section>
 
-  <!-- PASO 10 -->
-  <section class="step-card" id="paso-10">
+  <!-- PASO 8 -->
+  <section class="step-card" id="paso-8">
     <div class="step-header">
       <div>
-        <span class="step-badge">PASO 10 • DASHBOARD Y AUTONOMÍA</span>
+        <span class="step-badge">PASO 08 • DASHBOARD Y AUTONOMÍA</span>
         <h2>Dashboard Web HDMI (:5001) y Despliegue Autónomo systemd</h2>
       </div>
       <span class="role-tag role-3">Guía 3</span>
     </div>
 
-    <p>El servidor multihilo <code>_ServidorHTTPReutilizable</code> expone la interfaz Vanilla JS/Canvas 60 FPS en <code>http://127.0.0.1:5001</code> (y desde otros dispositivos en <code>http://&lt;IP_LOCAL&gt;:5001</code>) junto con los endpoints <code>GET /api/status</code>, <code>GET /api/cam/frame.jpg</code>, <code>POST /api/cmd</code>, <code>POST /api/suite/action</code> y <code>POST /api/net/action</code>.</p>
+    <p>El servidor multihilo <code>_ServidorHTTPReutilizable</code> expone la interfaz Vanilla JS/Canvas 60 FPS en <code>http://127.0.0.1:5001</code> (y desde otros dispositivos en <code>http://&lt;IP_LOCAL&gt;:5001</code>) junto con los endpoints <code>GET /api/status</code>, <code>POST /api/cmd</code>, <code>POST /api/suite/action</code> y <code>POST /api/net/action</code>.</p>
 
     <div data-platform="linux">
       <span class="os-banner os-linux">🐧 Activar Servicio Autónomo systemd en Arduino UNO Q</span>
@@ -1368,77 +1210,71 @@ journalctl -u androbot.service -f -n 50</code></pre>
         <div class="code-bar"><span>POWERSHELL — ENVÍO REMOTO SCP Y REINICIO SSH</span><button class="copy-btn">Copiar</button></div>
         <pre><code># Reemplaza 192.168.1.68 por la IP real de tu Arduino UNO Q
 scp agente_androbot.py requirements.txt app.yaml config_suite_unoq.json instalar_autonomo_unoq.sh arduino@192.168.1.68:/home/arduino/Desktop/bot/
-scp proyecto_autonomo\proyecto_autonomo.ino arduino@192.168.1.68:/home/arduino/Desktop/bot/proyecto_autonomo/
 ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
       </div>
     </div>
 
     <div class="callout callout-check">
-      <span class="callout-title">✅ Checkpoint Paso 10</span>
+      <span class="callout-title">✅ Checkpoint Paso 8</span>
       En UNO Q, <code>systemctl status androbot.service</code> aparece <code>active (running)</code> y abre <code>http://127.0.0.1:5001</code> en pantalla HDMI.
     </div>
   </section>
 
-  <!-- PASO 11: CHECKLIST, COMANDOS, LIBRERÍAS Y TROUBLESHOOTING -->
-  <section class="step-card" id="paso-11">
+  <!-- PASO 9: CHECKLIST, COMANDOS, LIBRERÍAS Y TROUBLESHOOTING -->
+  <section class="step-card" id="paso-9">
     <div class="step-header">
       <div>
-        <span class="step-badge">PASO 11 • EVALUACIÓN FINAL</span>
-        <h2>Checklist Interactivo (9 Pruebas), Comandos y Troubleshooting</h2>
+        <span class="step-badge">PASO 09 • EVALUACIÓN FINAL</span>
+        <h2>Checklist Interactivo (7 Pruebas), Comandos y Troubleshooting</h2>
       </div>
       <span class="role-tag role-3">Guía 3</span>
     </div>
 
-    <h3>11.1 Checklist de Validación (se guarda automáticamente)</h3>
+    <h3>9.1 Checklist de Validación (se guarda automáticamente)</h3>
     <div class="checklist" id="checklist">
       <label class="chk-item"><input type="checkbox" data-chk="p1" /><div><span class="chk-title">Prueba 1 — Arranque y Dashboard (:5001)</span><span class="chk-desc"><code>http://127.0.0.1:5001</code> carga en vivo, reloj corriendo y <code>/api/status</code> responde JSON 200.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p2" /><div><span class="chk-title">Prueba 2 — Firmware y Hardware MCU (si hay placa)</span><span class="chk-desc"><code>arduino-cli compile</code> y <code>upload</code> OK; <em>"Modo patrulla"</em> y <em>"Mensaje en pantalla Hola"</em> responden en placa/Dashboard.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p3" /><div><span class="chk-title">Prueba 3 — Voz Manos Libres y LLM</span><span class="chk-desc"><em>"Oye Androbot, ¿quién eres?"</em> transcribe con Whisper y responde por bocina sin eco.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p4" /><div><span class="chk-title">Prueba 4 — Síntesis Multilingüe</span><span class="chk-desc"><em>"¿Cómo se dice gracias en japonés?"</em> pronuncia español + japonés con voz nativa.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p5" /><div><span class="chk-title">Prueba 5 — Telemetría Edge AI y Prueba de Estrés</span><span class="chk-desc"><em>"Diagnóstico del sistema"</em> y <em>"Inicia prueba de estrés"</em> muestran la curva térmica de 15 s.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p6" /><div><span class="chk-title">Prueba 6 — Radar LAN y Speedtest Real</span><span class="chk-desc"><em>"¿Quién está en mi red?"</em> lista equipos y <em>"Haz una prueba de velocidad"</em> mueve el velocímetro en Mbps.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p7" /><div><span class="chk-title">Prueba 7 — Centinela IDS y Alerta Telegram</span><span class="chk-desc"><em>"Simular intruso"</em> dispara sirena + pantalla roja + mensaje Telegram; <em>"Silenciar alarma"</em> la apaga.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p8" /><div><span class="chk-title">Prueba 8 — Visión Artificial y Foto a Telegram</span><span class="chk-desc"><em>"¿Qué tengo en la mano?"</em> describe el objeto y <em>"Manda foto a Telegram"</em> envía la imagen.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p9" /><div><span class="chk-title">Prueba 9 — Domótica LAN, Clima, Temporizador y Spotify</span><span class="chk-desc">Escanear Smart Home, pedir clima, temporizador de 10 s y <em>"Reproduce [canción]"</em>.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p2" /><div><span class="chk-title">Prueba 2 — Voz Manos Libres y LLM</span><span class="chk-desc"><em>"Oye Androbot, ¿quién eres?"</em> transcribe con Whisper y responde por bocina sin eco.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p3" /><div><span class="chk-title">Prueba 3 — Síntesis Multilingüe</span><span class="chk-desc"><em>"¿Cómo se dice gracias en japonés?"</em> pronuncia español + japonés con voz nativa.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p4" /><div><span class="chk-title">Prueba 4 — Telemetría Edge AI y Prueba de Estrés</span><span class="chk-desc"><em>"Diagnóstico del sistema"</em> y <em>"Inicia prueba de estrés"</em> muestran la curva térmica de 15 s.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p5" /><div><span class="chk-title">Prueba 5 — Radar LAN y Speedtest Real</span><span class="chk-desc"><em>"¿Quién está en mi red?"</em> lista equipos y <em>"Haz una prueba de velocidad"</em> mueve el velocímetro en Mbps.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p6" /><div><span class="chk-title">Prueba 6 — Centinela IDS</span><span class="chk-desc"><em>"Simular intruso"</em> dispara sirena + alerta roja en pantalla; <em>"Silenciar alarma"</em> la apaga.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p7" /><div><span class="chk-title">Prueba 7 — Domótica LAN, Clima, Temporizador y Spotify</span><span class="chk-desc">Escanear Smart Home, pedir clima, temporizador de 10 s y <em>"Reproduce [canción]"</em>.</span></div></label>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
       <button class="btn btn-ghost btn-sm" style="color:var(--heading);border-color:var(--border);" id="resetChkBtn">↺ Reiniciar Checklist</button>
     </div>
     <div class="done-banner" id="doneBanner">
-      🎉 ¡Replicación 100% Completada (9/9 pruebas aprobadas)! El prototipo Androbot AI Suite está listo para calificación.
+      🎉 ¡Replicación 100% Completada (7/7 pruebas aprobadas)! El prototipo Androbot AI Suite está listo para calificación.
     </div>
 
-    <h3>11.2 Buscador Rápido de Comandos de Voz</h3>
-    <input type="search" class="search-input" id="cmdSearch" placeholder="🔎 Filtrar comando (ej. patrulla, spotify, telegram, japonés, estrés)..." />
+    <h3>9.2 Buscador Rápido de Comandos de Voz</h3>
+    <input type="search" class="search-input" id="cmdSearch" placeholder="🔎 Filtrar comando (ej. spotify, estrés, speedtest, japonés, clima)..." />
     <div class="table-wrap">
       <table id="cmdTable">
         <thead><tr><th>Categoría</th><th>Frases Exactas para Decir o Escribir</th></tr></thead>
         <tbody>
-          <tr><td><strong>💡 Hardware / LCD</strong></td><td>"Prende el led rojo", "Prende el led azul", "Modo patrulla", "Modo parpadeo", "Apagar todo", "Mensaje en pantalla Bienvenidos", "¿Qué temperatura hay?", "Apaga el lcd" / "Prende el lcd"</td></tr>
-          <tr><td><strong>🧠 Edge AI y Sistema</strong></td><td>"Diagnóstico del sistema", "Inicia prueba de estrés", "Detener prueba", "¿Qué hora es?", "¿Cómo está el clima hoy?", "Pon un temporizador de 1 minuto"</td></tr>
-          <tr><td><strong>🛡️ Red y Centinela</strong></td><td>"¿Quién está en mi red?", "Haz una prueba de velocidad", "Activar modo centinela", "Simular intruso", "Silenciar alarma", "Volver a Androbot"</td></tr>
-          <tr><td><strong>👁️ Visión y Telegram</strong></td><td>"¿Qué ves?", "¿Qué tengo en la mano?", "Lee este texto", "Manda foto a Telegram", "Manda reporte a Telegram"</td></tr>
-          <tr><td><strong>🏠 Domótica y Spotify</strong></td><td>"Smart home", "Prende la tele", "Reproduce Lamento Boliviano", "Pausa la música", "Siguiente canción", "Sube el volumen", "¿Qué canción suena?"</td></tr>
-          <tr><td><strong>🌐 Idiomas y Código</strong></td><td>"¿Cómo se dice hola en japonés?", "Traduce buenas tardes al inglés", "Escribe el código en C++ para parpadear el pin 13"</td></tr>
+          <tr><td><strong>🧠 Edge AI y Sistema</strong></td><td>"Diagnóstico del sistema", "Inicia prueba de estrés", "Detener prueba", "¿Qué hora es?", "¿Cómo está el clima hoy?", "Pon un temporizador de 1 minuto", "Cancela el temporizador"</td></tr>
+          <tr><td><strong>🛡️ Red y Centinela</strong></td><td>"¿Quién está en mi red?", "Haz una prueba de velocidad", "Activar modo centinela", "Pausar centinela", "Simular intruso", "Silenciar alarma", "Volver a Androbot"</td></tr>
+          <tr><td><strong>🏠 Domótica y Spotify</strong></td><td>"Smart home", "Prende la tele", "Abre YouTube en la tele", "Reproduce Lamento Boliviano", "Pausa la música", "Siguiente canción", "Sube el volumen", "¿Qué canción suena?"</td></tr>
+          <tr><td><strong>🌐 Idiomas y Apps</strong></td><td>"¿Cómo se dice hola en japonés?", "Traduce buenas tardes al inglés", "Abre YouTube", "Busca en Google Arduino UNO Q", "Abre la calculadora"</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3>11.3 Tabla Resumen de Todas las Librerías y Paquetes</h3>
+    <h3>9.3 Tabla Resumen de Todas las Librerías y Paquetes</h3>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Capa</th><th>Paquetes / Librerías</th><th>Instalación</th></tr></thead>
         <tbody>
-          <tr><td><strong>Python Externas</strong></td><td><code>groq</code>, <code>pyserial</code>, <code>numpy</code>, <code>sounddevice</code>, <code>edge-tts</code>, <code>psutil</code></td><td><code>pip install -r requirements.txt</code></td></tr>
-          <tr><td><strong>Python Windows / Opc.</strong></td><td><code>pywin32</code> (SAPI TTS), <code>Pillow</code> (Spotify), <code>opencv-python</code> (webcam)</td><td>Auto en Windows + <code>pip install opencv-python</code></td></tr>
-          <tr><td><strong>Python Stdlib / UNO Q</strong></td><td><code>http.server</code>, <code>socket</code>, <code>ssl</code>, <code>fcntl</code>, <code>mmap</code>, <code>ctypes</code>, <code>urllib.request</code>, <code>arduino.app_utils</code></td><td>Incluidas de fábrica (no requieren pip)</td></tr>
-          <tr><td><strong>Sistema Debian Linux</strong></td><td><code>portaudio19-dev</code>, <code>alsa-utils</code>, <code>pulseaudio-utils</code>, <code>mpv</code>, <code>espeak-ng</code>, <code>v4l-utils</code>, <code>dbus</code>, <code>playerctl</code>, <code>libx11-6</code>, <code>libxtst6</code></td><td><code>./instalar_autonomo_unoq.sh</code> (vía <code>apt</code>)</td></tr>
-          <tr><td><strong>Firmware C++ (.ino)</strong></td><td><code>Arduino_RouterBridge.h</code>, <code>Wire.h</code>, <strong><code>DHT.h</code></strong></td><td>Core <code>arduino:zephyr</code> + <code>arduino-cli lib install "DHT sensor library"</code></td></tr>
+          <tr><td><strong>Python Externas</strong></td><td><code>groq</code>, <code>numpy</code>, <code>sounddevice</code>, <code>edge-tts</code>, <code>psutil</code></td><td><code>pip install -r requirements.txt</code></td></tr>
+          <tr><td><strong>Python Windows</strong></td><td><code>pywin32</code> (SAPI TTS), <code>Pillow</code> (Spotify)</td><td>Instaladas automáticamente en Windows con <code>requirements.txt</code></td></tr>
+          <tr><td><strong>Python Stdlib</strong></td><td><code>http.server</code>, <code>socket</code>, <code>ssl</code>, <code>select</code>, <code>struct</code>, <code>fcntl</code>, <code>ctypes</code>, <code>urllib.request</code></td><td>Incluidas de fábrica (no requieren pip)</td></tr>
+          <tr><td><strong>Sistema Debian Linux</strong></td><td><code>portaudio19-dev</code>, <code>alsa-utils</code>, <code>pulseaudio-utils</code>, <code>mpv</code>, <code>espeak-ng</code>, <code>dbus</code>, <code>playerctl</code>, <code>libx11-6</code>, <code>libxtst6</code></td><td><code>./instalar_autonomo_unoq.sh</code> (vía <code>apt</code>)</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3>11.4 Solución Rápida de Errores en Clase (Troubleshooting)</h3>
+    <h3>9.4 Solución Rápida de Errores en Clase (Troubleshooting)</h3>
     <details class="faq">
       <summary>1. Error <code>/usr/bin/env: 'bash\r': No such file or directory</code> en Linux</summary>
       <div class="faq-body">El script tiene saltos de línea Windows (CRLF). Ejecuta: <code>sed -i 's/\r$//' instalar_autonomo_unoq.sh &amp;&amp; chmod +x instalar_autonomo_unoq.sh</code> y vuelve a correr <code>./instalar_autonomo_unoq.sh</code>.</div>
@@ -1448,24 +1284,16 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
       <div class="faq-body">Se corrió el instalador con <code>sudo ./instalar_autonomo_unoq.sh</code> y quedó bajo <code>User=root</code>. Vuelve a ejecutar <code>./instalar_autonomo_unoq.sh</code> <strong>SIN sudo</strong> como usuario normal y reinicia con <code>sudo systemctl restart androbot.service</code>.</div>
     </details>
     <details class="faq">
-      <summary>3. Error <code>DHT.h: No such file or directory</code> al compilar</summary>
-      <div class="faq-body">Ejecuta <code>arduino-cli lib install "DHT sensor library"</code> y compila pasando la <strong>carpeta</strong> <code>proyecto_autonomo</code> (no el archivo <code>.ino</code>).</div>
-    </details>
-    <details class="faq">
-      <summary>4. Error <code>401</code> o <code>429</code> de Groq / la IA no responde</summary>
+      <summary>3. Error <code>401</code> o <code>429</code> de Groq / la IA no responde</summary>
       <div class="faq-body">Revisa que tu <code>.env</code> tenga una clave real <code>gsk_...</code> (sin dejar el placeholder) y agrega una <code>GROQ_API_KEY_2</code> para failover automático.</div>
     </details>
     <details class="faq">
-      <summary>5. "Ya hay una instancia activa de Androbot"</summary>
+      <summary>4. "Ya hay una instancia activa de Androbot"</summary>
       <div class="faq-body">El servicio <code>systemd</code> ya está corriendo. Deténlo primero con <code>sudo systemctl stop androbot.service</code> (o <code>pkill -f agente_androbot.py</code>) antes de lanzar pruebas manuales.</div>
     </details>
     <details class="faq">
-      <summary>6. Telegram dice "Envía primero un mensaje Hola"</summary>
-      <div class="faq-body">Abre el chat de tu nuevo bot en Telegram, pulsa <strong>Iniciar</strong> (escribe <code>Hola</code>) y vuelve a presionar <strong>Autodetectar Chat ID</strong> en el Dashboard.</div>
-    </details>
-    <details class="faq">
-      <summary>7. La cámara USB/Pixel no se detecta o el LCD muestra cuadros negros</summary>
-      <div class="faq-body"><strong>Cámara:</strong> En Android cambia la conexión USB a <em>"Cámara web"</em>; en Windows instala <code>pip install opencv-python</code> o usa la cámara WebRTC del navegador. <strong>LCD:</strong> Gira suavemente el tornillo azul (potenciómetro de contraste) detrás del módulo I2C.</div>
+      <summary>5. El micrófono no escucha o captura demasiado ruido del salón</summary>
+      <div class="faq-body">En salones ruidosos arranca con <code>python3 agente_androbot.py --teclado</code> (o escribe órdenes directo en el Dashboard web <code>:5001</code>). Si conectaste el micrófono USB después de arrancar, reinicia el servicio.</div>
     </details>
   </section>
 
@@ -1552,7 +1380,6 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
   const envKey1 = document.getElementById('envKey1');
   const envKey2 = document.getElementById('envKey2');
   const envPort = document.getElementById('envPort');
-  const envTgTok = document.getElementById('envTgTok');
   const envPreview = document.getElementById('envPreview');
   const copyEnvBtn = document.getElementById('copyEnvBtn');
   const downloadEnvBtn = document.getElementById('downloadEnvBtn');
@@ -1561,19 +1388,16 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
     const k1 = (envKey1.value || '').trim() || 'gsk_tu_clave_de_groq_aqui';
     const k2 = (envKey2.value || '').trim();
     const port = (envPort.value || '5001').trim();
-    const tg = (envTgTok.value || '').trim();
     const lines = [
       '# Variables de entorno — Androbot AI Suite',
       `GROQ_API_KEY="${k1}"`,
       k2 ? `GROQ_API_KEY_2="${k2}"` : '# GROQ_API_KEY_2="gsk_clave_respaldo_opcional"',
-      `PORT=${port}`,
-      `TELEGRAM_BOT_TOKEN="${tg}"`,
-      'TELEGRAM_CHAT_ID=""'
+      `PORT=${port}`
     ];
     return lines.join('\n') + '\n';
   }
   function refreshEnv() { envPreview.textContent = buildEnvText(); }
-  [envKey1, envKey2, envPort, envTgTok].forEach(inp => inp.addEventListener('input', refreshEnv));
+  [envKey1, envKey2, envPort].forEach(inp => inp.addEventListener('input', refreshEnv));
   refreshEnv();
 
   copyEnvBtn.addEventListener('click', () => copyText(buildEnvText(), copyEnvBtn));
@@ -1589,7 +1413,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  // 6. Interactive 9-Test Checklist (persisted)
+  // 6. Interactive 7-Test Checklist (persisted)
   const checkboxes = document.querySelectorAll('#checklist input[type="checkbox"]');
   const topProg = document.getElementById('topProgress');
   const sideText = document.getElementById('sideProgressText');
@@ -1599,7 +1423,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
 
   function loadChecklist() {
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem('androbot_checklist') || '{}'); } catch (e) {}
+    try { saved = JSON.parse(localStorage.getItem('androbot_checklist_v2') || '{}'); } catch (e) {}
     checkboxes.forEach(cb => {
       cb.checked = !!saved[cb.dataset.chk];
       cb.closest('.chk-item').classList.toggle('done', cb.checked);
@@ -1620,7 +1444,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
     sideText.textContent = `${pct}%`;
     sideBar.style.width = `${pct}%`;
     doneBanner.classList.toggle('show', done === total);
-    try { localStorage.setItem('androbot_checklist', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('androbot_checklist_v2', JSON.stringify(state)); } catch (e) {}
   }
   checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));
   resetChkBtn.addEventListener('click', () => {

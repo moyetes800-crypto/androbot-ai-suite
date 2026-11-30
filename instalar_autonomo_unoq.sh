@@ -2,7 +2,7 @@
 # ==============================================================================
 # 🚀 INSTALADOR DE MODO 100% AUTÓNOMO PARA ARDUINO UNO Q (Debian Linux ARM64)
 # Configura audio USB (Micrófono + Altavoz en Hub USB-C), síntesis de voz,
-# cámara V4L2, control multimedia MPRIS/X11 y servicio systemd de auto-arranque.
+# control multimedia MPRIS/X11 y servicio systemd de auto-arranque.
 # ==============================================================================
 set -e
 
@@ -15,17 +15,15 @@ echo " 🤖 Configurando Androbot AI Suite en modo 100% Autónomo (Arduino UNO Q
 echo " 📂 Carpeta del proyecto: $DIR_PROYECTO"
 echo "======================================================================"
 
-echo "📦 [1/4] Instalando paquetes del sistema (audio USB, voz, cámara V4L2 y red)..."
+echo "📦 [1/4] Instalando paquetes del sistema (audio USB, voz, Spotify X11/MPRIS y red)..."
 sudo apt-get update -y
 sudo apt-get install -y \
     python3-pip \
     python3-numpy \
-    python3-serial \
     python3-psutil \
     portaudio19-dev \
     alsa-utils \
     pulseaudio-utils \
-    v4l-utils \
     dbus \
     libx11-6 \
     libxtst6 \

@@ -1,4 +1,4 @@
 name: Androbot AI Suite UNO Q
-description: "Ecosistema Autónomo Edge AI, Voz Manos Libres, Visión Artificial V4L2, Ciberseguridad Centinela, Domótica LAN y Control Hardware en Pantalla Grande para Arduino UNO Q"
+description: "Ecosistema Autónomo Edge AI, Voz Manos Libres Multilingüe, Ciberseguridad Centinela, Radar LAN, Speedtest, Domótica Smart Home LAN y Spotify en Pantalla Grande para Arduino UNO Q"
 ports: [5001]
 bricks: []

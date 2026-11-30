@@ -3,7 +3,6 @@ import sys
 import io
 import wave
 import json
-import base64
 import ssl
 import select
 import socket
@@ -20,8 +19,6 @@ import datetime
 import re
 import shlex
 import shutil
-import serial
-import serial.tools.list_ports
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from collections import deque
 from groq import Groq
@@ -40,20 +37,6 @@ try:
     import winsound
 except ImportError:
     winsound = None
-
-# Intentar cargar el puente nativo interno de Arduino UNO Q (cuando corre dentro del Debian Linux de la placa)
-BRIDGE_NATIVO = None
-try:
-    from arduino.app_utils import Bridge as _AppBridge  # type: ignore
-    BRIDGE_NATIVO = _AppBridge
-except ImportError:
-    try:
-        from arduino.router_bridge import Bridge as _RouterBridge  # type: ignore
-        _inst = _RouterBridge()
-        if _inst.connect(timeout=2):
-            BRIDGE_NATIVO = _inst
-    except Exception:
-        BRIDGE_NATIVO = None
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -99,12 +82,6 @@ if not API_KEYS_GROQ:
 
 API_KEY = API_KEYS_GROQ[0]
 
-PUERTO = "COM4" if ES_WINDOWS else "/dev/ttyACM0"  # Se autodetecta si cambia en Windows o Linux
-PLACA = "arduino:zephyr:unoq"                      # Placa Arduino UNO Q
-BAUDRATE = 9600
-ARCHIVO_INO = "proyecto_autonomo.ino"
-CARPETA_PROYECTO = os.path.join(BASE_DIR, "proyecto_autonomo")
-
 # Modelos activos en Groq (priorizando qwen3.8-27b que no gasta tokens en razonamiento vacío)
 MODELOS_GROQ = [
     "qwen/qwen3.8-27b",
@@ -112,51 +89,11 @@ MODELOS_GROQ = [
     "openai/gpt-oss-20b",
 ]
 MODELO_VOZ = "whisper-large-v3-turbo"
-MODELOS_VISION_GROQ = [
-    "qwen/qwen3.8-27b",
-    "meta-llama/llama-4-scout-17b-16e-instruct",
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
-]
 ARCHIVO_CONFIG_SUITE = os.path.join(BASE_DIR, "config_suite_unoq.json")
-
-# Cargar el firmware base (LCD con scroll para mensajes largos + Temp + LEDs)
-_ruta_ino_base = os.path.join(CARPETA_PROYECTO, ARCHIVO_INO)
-if os.path.isfile(_ruta_ino_base):
-    with open(_ruta_ino_base, "r", encoding="utf-8") as _f:
-        FIRMWARE_CONTROL_INSTANTANEO = _f.read()
-else:
-    FIRMWARE_CONTROL_INSTANTANEO = ""
-
-def resolver_arduino_cli():
-    """Busca arduino-cli en Windows o Linux (dentro del Arduino UNO Q o PC)."""
-    candidatos = [
-        os.path.join(BASE_DIR, "arduino-cli.exe" if ES_WINDOWS else "arduino-cli"),
-        os.path.join(BASE_DIR, "arduino-cli"),
-        os.path.expanduser(r"~\Documents\arduino-cli_1.5.2-rc.1_Windows_64bit\arduino-cli.exe"),
-        shutil.which("arduino-cli") or "",
-        "/usr/local/bin/arduino-cli",
-        "/usr/bin/arduino-cli",
-    ]
-    for ruta in candidatos:
-        if ruta and os.path.isfile(ruta):
-            return ruta
-    return candidatos[0]
-
-ARDUINO_CLI = resolver_arduino_cli()
 
 # ==========================================
 # 🚀 INICIALIZACIÓN Y AUDIO USB (HUB USB-C)
 # ==========================================
-client = Groq(api_key=API_KEY)
-ser = None
-serial_lock = threading.Lock()
-buffer_serial = deque(maxlen=20)
-mostrar_datos = True
-leyendo_serial = True
-subiendo_codigo = False
-aviso_desconexion_mostrado = False
-firmware_instantaneo_activo = True
-ultima_temperatura_leida = 24.5
 hablando_actualmente = threading.Event()
 dispositivo_mic_id = None
 dispositivo_bocina_id = None
@@ -168,13 +105,8 @@ ESTADO_PANTALLA = {
     "estado_voz": "ESCUCHANDO",        # ESCUCHANDO | PROCESANDO | HABLANDO | TECLADO
     "ultimo_usuario": "Di una orden o pregunta por el micrófono...",
     "ultima_respuesta": "Androbot UNO Q Autónomo listo en Pantalla Grande.",
-    "mensaje_banner": "Androbot UNO Q - Modo Pantalla Grande HDMI",
-    "led_rojo": False,
-    "led_azul": False,
-    "modo_luces": "MANUAL",            # MANUAL | PATRULLA | PARPADEO
-    "pantalla_encendida": True,
+    "mensaje_banner": "✅ ÓPTIMO: Nodo Edge operando estable",
     "cancion": "",
-    "conectado_arduino": False,
     "clima": {"activo": True, "ciudad": "Villa Guerrero", "temp": "--", "desc": "Cargando clima", "hum": "--", "icono": "🌤️"},
     "temporizador": {"activo": False, "segundos_restantes": 0, "total": 0, "etiqueta": ""},
     "musica_player": {"activo": False, "cancion": "", "artista": ""},
@@ -239,27 +171,6 @@ ESTADO_PANTALLA = {
         "alerta_mac": "",
         "total_intrusos": 0,
     },
-    "telegram": {
-        "configurado": False,
-        "token_mask": "",
-        "chat_id": "",
-        "nombre_chat": "",
-        "ultimo_envio": "Sin envíos recientes",
-        "estado_msg": "",
-    },
-    "camara_vision": {
-        "abrir_modal_ts": 0.0,
-        "disponible": False,
-        "nombre_camara": "Sin cámara USB/Pixel detectada",
-        "dispositivo": "",
-        "motor": "ninguno",
-        "analizando_ia": False,
-        "ultimo_analisis": "Conecta tu Google Pixel 9 Pro XL (modo Cámara Web USB) o webcam al Hub y presiona 'Analizar con Visión IA'.",
-        "ultima_captura_ts": 0.0,
-        "presencia_ahorro": False,
-        "presencia_saludo": True,
-        "movimiento_pct": 0.0,
-    },
     "smarthome": {
         "abrir_modal_ts": 0.0,
         "escaneando": False,
@@ -279,49 +190,6 @@ ESTADO_PANTALLA = {
         "ultima_vez": "--:--:--",
     },
 }
-
-def actualizar_estado_visual_comando(codigo_serial):
-    """Actualiza los indicadores visuales de la Pantalla Grande cuando se envía un comando."""
-    cmd_u = str(codigo_serial).strip()
-    cmd_up = cmd_u.upper()
-    if cmd_up.startswith("MSG:"):
-        ESTADO_PANTALLA["mensaje_banner"] = cmd_u[4:].strip()
-    elif cmd_up in ("OFF", "APAGAR_TODO"):
-        ESTADO_PANTALLA["modo_luces"] = "MANUAL"
-        ESTADO_PANTALLA["led_rojo"] = False
-        ESTADO_PANTALLA["led_azul"] = False
-        ESTADO_PANTALLA["mensaje_banner"] = "Luces: APAGADAS"
-    elif cmd_up in ("ON", "PRENDER_TODO"):
-        ESTADO_PANTALLA["modo_luces"] = "MANUAL"
-        ESTADO_PANTALLA["led_rojo"] = True
-        ESTADO_PANTALLA["led_azul"] = True
-        ESTADO_PANTALLA["mensaje_banner"] = "Luces: ENCENDIDAS"
-    elif cmd_up == "ROJO_ON":
-        ESTADO_PANTALLA["modo_luces"] = "MANUAL"
-        ESTADO_PANTALLA["led_rojo"] = True
-        ESTADO_PANTALLA["mensaje_banner"] = "Luz Roja: ENCENDIDA"
-    elif cmd_up == "ROJO_OFF":
-        ESTADO_PANTALLA["modo_luces"] = "MANUAL"
-        ESTADO_PANTALLA["led_rojo"] = False
-        ESTADO_PANTALLA["mensaje_banner"] = "Luz Roja: APAGADA"
-    elif cmd_up == "AZUL_ON":
-        ESTADO_PANTALLA["modo_luces"] = "MANUAL"
-        ESTADO_PANTALLA["led_azul"] = True
-        ESTADO_PANTALLA["mensaje_banner"] = "Luz Azul: ENCENDIDA"
-    elif cmd_up == "AZUL_OFF":
-        ESTADO_PANTALLA["modo_luces"] = "MANUAL"
-        ESTADO_PANTALLA["led_azul"] = False
-        ESTADO_PANTALLA["mensaje_banner"] = "Luz Azul: APAGADA"
-    elif cmd_up == "POLICIA":
-        ESTADO_PANTALLA["modo_luces"] = "PATRULLA"
-        ESTADO_PANTALLA["mensaje_banner"] = "Modo: PATRULLA POLICIAL"
-    elif cmd_up == "BLINK":
-        ESTADO_PANTALLA["modo_luces"] = "PARPADEO"
-        ESTADO_PANTALLA["mensaje_banner"] = "Modo: PARPADEO ACTIVO"
-    elif cmd_up == "LCD_OFF":
-        ESTADO_PANTALLA["pantalla_encendida"] = False
-    elif cmd_up == "LCD_ON":
-        ESTADO_PANTALLA["pantalla_encendida"] = True
 
 def configurar_dispositivos_audio_usb():
     """
@@ -703,15 +571,15 @@ def hablar_voz(texto, esperar=False):
 def limpiar_prefijo_asistente(texto):
     """
     Permite hablarle con palabra de activación como Alexa o Androbot:
-    'Alexa prende el led', 'Oye Androbot pon música', 'Androbot qué hora es', etc.
+    'Alexa pon música', 'Oye Androbot qué hora es', 'Androbot diagnóstico del sistema', etc.
     """
     patron = r"^(?:alexa|oye alexa|hey alexa|androbot|oye androbot|hey androbot|robot|asistente|computadora)\s*[,:]?\s*"
     return re.sub(patron, "", texto.strip(), flags=re.IGNORECASE).strip()
 
 def mostrar_banner():
     print("\n" + "=" * 78)
-    print(" 🤖 ANDROBOT AI AGENT v3.0 (Asistente Inteligente Tipo Alexa + Arduino UNO Q) 🤖")
-    print(" Control por Voz, Habla por Bocina, LEDs, Pantalla LCD, Spotify y Preguntas con IA")
+    print(" 🤖 ANDROBOT AI AGENT v4.0 (Asistente Autónomo Edge AI + Pantalla Grande) 🤖")
+    print(" Voz Manos Libres Multilingüe, Edge AI, Red/Centinela, Smart Home LAN y Spotify")
     print("=" * 78)
 
 def mostrar_menu():
@@ -720,39 +588,21 @@ def mostrar_menu():
     print("   🎙️ MODO ALEXA MANOS LIBRES:")
     print("      • 'modo alexa' o 'modo voz'  -> Escucha continua, responde con voz por bocina")
     print("      • 'v'                        -> Da una sola orden por micrófono")
-    print("   💡 LUCES Y LEDS EN PROTOBOARD (Pines 10 y 11):")
-    print("      • 'prende el rojo' / 'apaga el rojo' | 'prende el azul' / 'apaga el azul'")
-    print("      • 'prender todo' / 'apagar todo'     | 'patrulla' / 'parpadeo'")
-    print("   📟 PANTALLA LCD Y SENSORES:")
-    print("      • 'mensaje Bienvenidos a la exposicion'")
-    print("      • 'que temperatura hay'              -> Te la dice con voz y en el LCD")
-    print("      • 'sincronizar hora' | 'detectar lcd'")
+    print("   ⚡ EDGE AI, CLIMA Y TEMPORIZADORES:")
+    print("      • 'diagnostico del sistema'  -> Salud predictiva, CPU, RAM y almacenamiento")
+    print("      • 'iniciar prueba de estres' -> Prueba térmica controlada de 15 s")
+    print("      • 'que clima hay' | 'que hora es' | 'temporizador de 30 segundos'")
+    print("   🛡️ RED, SPEEDTEST, CENTINELA Y SMART HOME LAN:")
+    print("      • 'quien esta en mi red'     -> Abre Radar LAN y auditoría de tráfico")
+    print("      • 'prueba de velocidad'      -> Inicia Speedtest real en Mbps (Cloudflare)")
+    print("      • 'simular intruso' / 'silenciar alarma' | 'smart home' / 'prende la tele'")
     print("   🎵 MÚSICA EN BOCINA Y SPOTIFY / YOUTUBE:")
     print("      • 'abre spotify' / 'pon musica'      -> Abre Spotify y reproduce en bocina")
-    print("      • 'reproduce Coldplay en spotify'    -> Busca la canción y la muestra en LCD")
+    print("      • 'reproduce Coldplay en spotify'    -> Busca la canción exacta y reproduce")
     print("      • 'siguiente cancion' / 'pausa'      | 'sube el volumen' / 'baja el volumen'")
-    print("   🧠 PREGUNTAS Y CHARLA CON IA (Responde hablando por la bocina):")
-    print("      • '¿Quién descubrió América?' / '¿Cuánto es 35 por 14?' / 'Cuenta un chiste'")
+    print("   🧠 PREGUNTAS, TRADUCCIONES Y CHARLA CON IA (Responde hablando por la bocina):")
+    print("      • '¿Quién descubrió América?' / '¿Cómo se dice hola en japonés?' / 'Cuenta un chiste'")
     print("-" * 78)
-
-def quitar_acentos_basicos(texto):
-    if not texto:
-        return ""
-    texto_str = str(texto)
-    reemplazos = (
-        ("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"), ("ú", "u"),
-        ("Á", "A"), ("É", "E"), ("Í", "I"), ("Ó", "O"), ("Ú", "U"),
-        ("ñ", "n"), ("Ñ", "N"), ("ü", "u"), ("Ü", "U")
-    )
-    for orig, dest in reemplazos:
-        texto_str = texto_str.replace(orig, dest)
-    # Filtrar caracteres no latinos (japonés, coreano, ruso, chino y símbolos CJK) para proteger la pantalla LCD 16x2 HD44780 en I2C
-    texto_limpio = re.sub(r"[\u3000-\u30ff\u4e00-\u9fff\uac00-\ud7af\u0400-\u04ff\uff00-\uffef]+", "", texto_str)
-    texto_limpio = re.sub(r"\(\s*\)", "", texto_limpio)
-    texto_limpio = re.sub(r"\s+", " ", texto_limpio).strip(" :,-")
-    if not texto_limpio and texto_str.strip():
-        return "Traduccion lista"
-    return texto_limpio or texto_str
 
 # ==========================================
 # 🎵 CONTROL DE TECLAS MULTIMEDIA Y APPS (WINDOWS + LINUX UNO Q)
@@ -960,13 +810,10 @@ def iniciar_temporizador(segundos, texto_duracion):
                 t["segundos_restantes"] = restante
 
         # Alarma terminada
-        ESTADO_PANTALLA["modo_luces"] = "PARPADEO"
         hablar_voz(f"¡Atención! Tiempo terminado. El temporizador de {texto_duracion} ha finalizado.")
         for _ in range(3):
             beep_aviso(1150, 180)
             time.sleep(0.1)
-        time.sleep(3.0)
-        ESTADO_PANTALLA["modo_luces"] = "MANUAL"
 
     _timer_thread = threading.Thread(target=_loop_timer, daemon=True)
     _timer_thread.start()
@@ -1069,10 +916,10 @@ def _leer_rom_real():
 
 def obtener_telemetria_edge_ai():
     """
-    Ejecuta la adquisición de sensores internos del Arduino UNO Q y corre el modelo
+    Ejecuta la adquisición de métricas internas del nodo y corre el modelo
     de inferencia Edge AI (TinyML) para clasificación de salud y mantenimiento predictivo.
     """
-    global ultima_temperatura_leida, _estres_alerta_emitida
+    global _estres_alerta_emitida
     t0 = time.perf_counter()
     ahora = time.time()
 
@@ -1126,29 +973,14 @@ def obtener_telemetria_edge_ai():
     if temp_cpu >= 74.0 or (salud_pct < 40 and temp_cpu >= 66.0):
         estado = "CRITICO"
         diagnostico = f"⚠️ CRÍTICO: Riesgo de Thermal Throttling ({temp_cpu:.1f}°C, {delta_temp:+.1f}°C/min) · Mitigación Activa"
-        ESTADO_PANTALLA["led_rojo"] = True
-        ESTADO_PANTALLA["led_azul"] = False
-        global _ultimo_envio_termico_tg
-        if ESTADO_PANTALLA["telegram"]["configurado"] and (ahora - _ultimo_envio_termico_tg > 120.0):
-            _ultimo_envio_termico_tg = ahora
-            threading.Thread(
-                target=notificar_evento_telegram,
-                args=(f"🔥 <b>ALERTA TÉRMICA EDGE AI • ARDUINO UNO Q</b>\n\n{diagnostico}", False),
-                daemon=True,
-            ).start()
     elif temp_cpu >= 62.0 or (estres_activo and temp_cpu >= 56.0) or salud_pct < 75 or (delta_temp >= 2.5 and temp_cpu >= 55.0):
         estado = "PRE-FALLA"
         diagnostico = f"⚡ PRE-FALLA: Anomalía térmica detectada ({temp_cpu:.1f}°C, {delta_temp:+.1f}°C/min, CPU {cpu_pct:.0f}%)"
-        ESTADO_PANTALLA["led_rojo"] = True
-        ESTADO_PANTALLA["led_azul"] = True
     else:
         estado = "OPTIMO"
         diagnostico = f"✅ ÓPTIMO: Gateway Edge saludable ({temp_cpu:.1f}°C | RAM {ram_pct}% | ROM {rom_pct}%)"
-        ESTADO_PANTALLA["led_rojo"] = False
-        ESTADO_PANTALLA["led_azul"] = True
 
     latencia_ms = round((time.perf_counter() - t0) * 1000.0 + 0.45, 2)
-    ultima_temperatura_leida = temp_cpu
 
     datos_edge = {
         "temp_cpu": temp_cpu,
@@ -1797,26 +1629,13 @@ def generar_resumen_voz_red():
     )
 
 # ==============================================================================
-# 🚀 SUITE AVANZADA 5 EN 1: CENTINELA + TELEGRAM + VISIÓN PIXEL/UVC + SMART HOME + SPEEDTEST
+# 🚀 SUITE AVANZADA: CENTINELA IDS + SMART HOME LAN + SPEEDTEST REAL
 # ==============================================================================
 _CONFIG_SUITE = {
     "centinela_activo": True,
-    "telegram_token": "",
-    "telegram_chat_id": "",
-    "telegram_nombre_chat": "",
-    "presencia_ahorro": False,
-    "presencia_saludo": True,
     "smarthome_custom": [],
 }
 _lock_config_suite = threading.Lock()
-_ultimo_envio_termico_tg = 0.0
-_ultimo_saludo_presencia_ts = 0.0
-
-def _mascara_token(tok):
-    tok = str(tok or "").strip()
-    if len(tok) <= 10:
-        return "••••••••" if tok else ""
-    return tok[:6] + "••••••••" + tok[-4:]
 
 def cargar_config_suite():
     with _lock_config_suite:
@@ -1825,18 +1644,13 @@ def cargar_config_suite():
                 with open(ARCHIVO_CONFIG_SUITE, "r", encoding="utf-8") as f:
                     data = json.load(f)
                 if isinstance(data, dict):
-                    _CONFIG_SUITE.update(data)
+                    if "centinela_activo" in data:
+                        _CONFIG_SUITE["centinela_activo"] = bool(data["centinela_activo"])
+                    if isinstance(data.get("smarthome_custom"), list):
+                        _CONFIG_SUITE["smarthome_custom"] = data["smarthome_custom"]
             except Exception:
                 pass
         ESTADO_PANTALLA["centinela"]["activo"] = bool(_CONFIG_SUITE.get("centinela_activo", True))
-        tok = str(_CONFIG_SUITE.get("telegram_token", "")).strip()
-        cid = str(_CONFIG_SUITE.get("telegram_chat_id", "")).strip()
-        ESTADO_PANTALLA["telegram"]["configurado"] = bool(tok and cid)
-        ESTADO_PANTALLA["telegram"]["token_mask"] = _mascara_token(tok)
-        ESTADO_PANTALLA["telegram"]["chat_id"] = cid
-        ESTADO_PANTALLA["telegram"]["nombre_chat"] = str(_CONFIG_SUITE.get("telegram_nombre_chat", ""))
-        ESTADO_PANTALLA["camara_vision"]["presencia_ahorro"] = bool(_CONFIG_SUITE.get("presencia_ahorro", False))
-        ESTADO_PANTALLA["camara_vision"]["presencia_saludo"] = bool(_CONFIG_SUITE.get("presencia_saludo", True))
 
 def guardar_config_suite():
     with _lock_config_suite:
@@ -1849,7 +1663,7 @@ def guardar_config_suite():
 cargar_config_suite()
 
 # ------------------------------------------------------------------------------
-# 1️⃣ MODO CENTINELA (ALARMA SONORA + PANTALLA ROJA + VOZ + FOTO + TELEGRAM)
+# 1️⃣ MODO CENTINELA (ALARMA SONORA + PANTALLA ROJA + VOZ)
 # ------------------------------------------------------------------------------
 def sonar_sirena_centinela():
     """Emite una sirena cibernética bitonal por el altavoz USB sin bloquear el sistema."""
@@ -1892,7 +1706,7 @@ def alternar_modo_centinela(forzar_valor=None):
     return nuevo
 
 def disparar_alerta_centinela(motivo, ip_intruso="192.168.1.200", mac_intruso="DE:AD:BE:EF:99:01", es_simulacro=False, tipo_amenaza=""):
-    """Activa alerta roja en pantalla, sirena sonora, advertencia por voz y notificación Telegram solo ante amenazas reales o simulacros."""
+    """Activa alerta roja en pantalla, sirena sonora y advertencia por voz ante amenazas reales o simulacros."""
     ahora = time.time()
     hora_txt = datetime.datetime.now().strftime("%H:%M:%S")
     if es_simulacro:
@@ -1919,22 +1733,12 @@ def disparar_alerta_centinela(motivo, ip_intruso="192.168.1.200", mac_intruso="D
 
     ESTADO_PANTALLA["ultima_respuesta"] = f"🚨 {ESTADO_PANTALLA['centinela']['alerta_titulo']} — {ESTADO_PANTALLA['centinela']['alerta_detalle']}"
 
-    def _secuencia_sonora_y_remota():
+    def _secuencia_sonora():
         sonar_sirena_centinela()
         if ESTADO_PANTALLA["centinela"]["alerta_roja"]:
             hablar_voz(msg_voz, esperar=False)
-        if ESTADO_PANTALLA["telegram"]["configurado"]:
-            texto_tg = (
-                f"🚨 <b>{pref} ({sub_titulo}) • ANDROBOT UNO Q</b>\n\n"
-                f"• <b>Amenaza:</b> {motivo}\n"
-                f"• <b>IP Origen:</b> <code>{ip_intruso}</code>\n"
-                f"• <b>MAC:</b> <code>{mac_intruso}</code>\n"
-                f"• <b>Hora:</b> {hora_txt}\n"
-                f"• <b>Nodo:</b> {ESTADO_PANTALLA['red_trafico'].get('ip_local', '--')}"
-            )
-            notificar_evento_telegram(texto_tg, incluir_foto_camara=True)
 
-    threading.Thread(target=_secuencia_sonora_y_remota, daemon=True).start()
+    threading.Thread(target=_secuencia_sonora, daemon=True).start()
 
 def _obtener_mac_conocida_de_ip(ip_buscar):
     for d in ESTADO_PANTALLA["red_trafico"].get("dispositivos", []):
@@ -2154,519 +1958,6 @@ def auditar_amenazas_peligrosas_nodo():
                         tipo_amenaza="FUERZA BRUTA SSH",
                     )
                     return
-
-# ------------------------------------------------------------------------------
-# 2️⃣ BOT DE ALERTAS REMOTAS A TELEGRAM (TEXTO + FOTOS DE CÁMARA + AUTO CHAT-ID)
-# ------------------------------------------------------------------------------
-def _ssl_ctx_telegram():
-    ctx = ssl.create_default_context()
-    return ctx
-
-def autodetectar_chat_telegram(token_input=""):
-    """Consulta getUpdates en Telegram para descubrir automáticamente el Chat ID del usuario."""
-    tok = str(token_input or _CONFIG_SUITE.get("telegram_token", "")).strip()
-    if not tok:
-        return {"ok": False, "msg": "Primero pega el Token de tu Bot (@BotFather)."}
-
-    url = f"https://api.telegram.org/bot{tok}/getUpdates?limit=15"
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Androbot-UNOQ/3.5"})
-        with urllib.request.urlopen(req, timeout=6.0, context=_ssl_ctx_telegram()) as resp:
-            datos = json.loads(resp.read().decode("utf-8", errors="replace"))
-        if not datos.get("ok"):
-            return {"ok": False, "msg": "Token inválido según Telegram."}
-        resultados = datos.get("result") or []
-        for item in reversed(resultados):
-            msg_obj = item.get("message") or item.get("edited_message") or item.get("my_chat_member") or {}
-            chat_obj = msg_obj.get("chat") or {}
-            if chat_obj.get("id"):
-                cid = str(chat_obj["id"])
-                nombre = chat_obj.get("first_name") or chat_obj.get("title") or chat_obj.get("username") or "Usuario"
-                guardar_config_telegram(tok, cid, nombre)
-                return {"ok": True, "chat_id": cid, "nombre": nombre, "msg": f"✅ Chat detectado: {nombre} ({cid})"}
-        return {"ok": False, "msg": "Envía primero un mensaje 'Hola' a tu bot en Telegram y vuelve a pulsar Detectar."}
-    except Exception as e:
-        return {"ok": False, "msg": f"Error al conectar con Telegram: {e}"}
-
-def guardar_config_telegram(token, chat_id, nombre_chat=""):
-    tok_limpio = str(token or "").strip()
-    # Si el usuario no reescribió el token enmascarado, conservar el guardado
-    if "••••" in tok_limpio or not tok_limpio:
-        tok_limpio = str(_CONFIG_SUITE.get("telegram_token", "")).strip()
-    cid_limpio = str(chat_id or "").strip()
-
-    _CONFIG_SUITE["telegram_token"] = tok_limpio
-    _CONFIG_SUITE["telegram_chat_id"] = cid_limpio
-    if nombre_chat:
-        _CONFIG_SUITE["telegram_nombre_chat"] = nombre_chat
-    guardar_config_suite()
-
-    ok_cfg = bool(tok_limpio and cid_limpio)
-    ESTADO_PANTALLA["telegram"]["configurado"] = ok_cfg
-    ESTADO_PANTALLA["telegram"]["token_mask"] = _mascara_token(tok_limpio)
-    ESTADO_PANTALLA["telegram"]["chat_id"] = cid_limpio
-    if nombre_chat:
-        ESTADO_PANTALLA["telegram"]["nombre_chat"] = nombre_chat
-    ESTADO_PANTALLA["telegram"]["estado_msg"] = "✅ Bot de Telegram vinculado y listo." if ok_cfg else "⚠️ Falta Token o Chat ID."
-    return ok_cfg
-
-def enviar_mensaje_telegram(texto_html):
-    tok = str(_CONFIG_SUITE.get("telegram_token", "")).strip()
-    cid = str(_CONFIG_SUITE.get("telegram_chat_id", "")).strip()
-    if not tok or not cid:
-        return False, "Telegram no configurado"
-    url = f"https://api.telegram.org/bot{tok}/sendMessage"
-    cuerpo = json.dumps({"chat_id": cid, "text": texto_html, "parse_mode": "HTML"}).encode("utf-8")
-    try:
-        req = urllib.request.Request(url, data=cuerpo, headers={"Content-Type": "application/json", "User-Agent": "Androbot-UNOQ"})
-        with urllib.request.urlopen(req, timeout=7.0, context=_ssl_ctx_telegram()) as r:
-            res = json.loads(r.read().decode("utf-8", errors="replace"))
-        if res.get("ok"):
-            hora = datetime.datetime.now().strftime("%H:%M:%S")
-            ESTADO_PANTALLA["telegram"]["ultimo_envio"] = f"Mensaje enviado a las {hora}"
-            ESTADO_PANTALLA["telegram"]["estado_msg"] = f"✅ Enviado a Telegram ({hora})"
-            return True, "OK"
-        return False, str(res)
-    except Exception as e:
-        ESTADO_PANTALLA["telegram"]["estado_msg"] = f"❌ Error de envío: {e}"
-        return False, str(e)
-
-def enviar_foto_telegram(jpeg_bytes, caption=""):
-    tok = str(_CONFIG_SUITE.get("telegram_token", "")).strip()
-    cid = str(_CONFIG_SUITE.get("telegram_chat_id", "")).strip()
-    if not tok or not cid or not jpeg_bytes:
-        return False, "Falta configuración o imagen"
-
-    limite = f"----AndrobotFormBoundary{int(time.time() * 1000)}"
-    partes = []
-    for campo, valor in (("chat_id", cid), ("caption", caption[:950]), ("parse_mode", "HTML")):
-        partes.append(f"--{limite}\r\nContent-Disposition: form-data; name=\"{campo}\"\r\n\r\n{valor}\r\n".encode("utf-8"))
-    partes.append(
-        f"--{limite}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"androbot_unoq.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".encode("utf-8")
-    )
-    partes.append(jpeg_bytes)
-    partes.append(f"\r\n--{limite}--\r\n".encode("utf-8"))
-    body = b"".join(partes)
-
-    url = f"https://api.telegram.org/bot{tok}/sendPhoto"
-    try:
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": f"multipart/form-data; boundary={limite}", "User-Agent": "Androbot-UNOQ"},
-        )
-        with urllib.request.urlopen(req, timeout=10.0, context=_ssl_ctx_telegram()) as r:
-            res = json.loads(r.read().decode("utf-8", errors="replace"))
-        if res.get("ok"):
-            hora = datetime.datetime.now().strftime("%H:%M:%S")
-            ESTADO_PANTALLA["telegram"]["ultimo_envio"] = f"📸 Foto enviada a las {hora}"
-            ESTADO_PANTALLA["telegram"]["estado_msg"] = f"✅ Foto enviada a Telegram ({hora})"
-            return True, "OK"
-        return False, str(res)
-    except Exception as e:
-        ESTADO_PANTALLA["telegram"]["estado_msg"] = f"❌ Error enviando foto: {e}"
-        return False, str(e)
-
-def notificar_evento_telegram(texto_html, incluir_foto_camara=False):
-    if not ESTADO_PANTALLA["telegram"]["configurado"]:
-        return False, "No configurado"
-    if incluir_foto_camara:
-        jpg = obtener_frame_camara_jpeg(forzar_fresco=True)
-        if jpg:
-            ok, msg = enviar_foto_telegram(jpg, texto_html)
-            if ok:
-                return True, msg
-    return enviar_mensaje_telegram(texto_html)
-
-# ------------------------------------------------------------------------------
-# 3️⃣ VISIÓN ARTIFICIAL UVC (GOOGLE PIXEL 9 PRO XL / WEBCAM USB) + GROQ VISION IA
-# ------------------------------------------------------------------------------
-_cam_lock = threading.Lock()
-_ultimo_jpeg_camara = None
-_ultimo_jpeg_ts = 0.0
-_ultimo_pedido_camara_ts = 0.0
-_sesion_v4l2 = None
-_sesion_cv2 = None
-
-class _SesionV4L2Linux:
-    """Lector nativo V4L2 MJPEG por mmap en Linux (cero librerías externas, ideal para Google Pixel 9 Pro XL UVC)."""
-    def __init__(self, dev_path, ancho=640, alto=480):
-        import fcntl  # type: ignore
-        import mmap
-        self.fcntl = fcntl
-        self.mmap_mod = mmap
-        self.dev_path = dev_path
-        self.fd = -1
-        self.buffers = []
-        self.es_64 = (ctypes.sizeof(ctypes.c_void_p) == 8)
-        self._abrir(ancho, alto)
-
-    def _abrir(self, ancho, alto):
-        self.fd = os.open(self.dev_path, os.O_RDWR | os.O_NONBLOCK)
-        # VIDIOC_S_FMT: struct v4l2_format (208 bytes en LP64, 204 en ILP32)
-        tam_fmt = 208 if self.es_64 else 204
-        off_pix = 8 if self.es_64 else 4
-        VIDIOC_S_FMT = 0xC0D05605 if self.es_64 else 0xC0CC5605
-        fmt = bytearray(tam_fmt)
-        struct.pack_into("<I", fmt, 0, 1)  # V4L2_BUF_TYPE_VIDEO_CAPTURE
-        mjpg_fourcc = 0x47504A4D           # 'MJPG'
-        struct.pack_into("<IIII", fmt, off_pix, ancho, alto, mjpg_fourcc, 1)
-        self.fcntl.ioctl(self.fd, VIDIOC_S_FMT, fmt)
-        pix_ret = struct.unpack_from("<I", fmt, off_pix + 8)[0]
-        if pix_ret not in (0x47504A4D, 0x4745504A):  # MJPG o JPEG
-            self.cerrar()
-            raise RuntimeError("El nodo V4L2 no entregó flujo MJPEG directo")
-
-        # VIDIOC_REQBUFS (20 bytes)
-        VIDIOC_REQBUFS = 0xC0145608
-        req = bytearray(20)
-        struct.pack_into("<III", req, 0, 2, 1, 1)  # 2 buffers, CAPTURE, MMAP
-        self.fcntl.ioctl(self.fd, VIDIOC_REQBUFS, req)
-        n_bufs = struct.unpack_from("<I", req, 0)[0]
-        if n_bufs < 1:
-            self.cerrar()
-            raise RuntimeError("Sin buffers MMAP V4L2")
-
-        tam_buf = 88 if self.es_64 else 68
-        off_mem = 60 if self.es_64 else 52
-        off_m = 64 if self.es_64 else 56
-        off_len = 72 if self.es_64 else 60
-        self._tam_buf = tam_buf
-        self._off_mem = off_mem
-        self._VIDIOC_QBUF = 0xC058560F if self.es_64 else 0xC044560F
-        self._VIDIOC_DQBUF = 0xC0585611 if self.es_64 else 0xC0445611
-        VIDIOC_QUERYBUF = 0xC0585609 if self.es_64 else 0xC0445609
-
-        for idx in range(n_bufs):
-            b = bytearray(tam_buf)
-            struct.pack_into("<II", b, 0, idx, 1)
-            struct.pack_into("<I", b, off_mem, 1)
-            self.fcntl.ioctl(self.fd, VIDIOC_QUERYBUF, b)
-            offset_mmap = struct.unpack_from("<I", b, off_m)[0]
-            largo_mmap = struct.unpack_from("<I", b, off_len)[0]
-            mm = self.mmap_mod.mmap(self.fd, largo_mmap, self.mmap_mod.MAP_SHARED, self.mmap_mod.PROT_READ | self.mmap_mod.PROT_WRITE, offset=offset_mmap)
-            self.buffers.append(mm)
-            self.fcntl.ioctl(self.fd, self._VIDIOC_QBUF, b)
-
-        # VIDIOC_STREAMON
-        VIDIOC_STREAMON = 0x40045612
-        tipo_arr = bytearray(struct.pack("<I", 1))
-        self.fcntl.ioctl(self.fd, VIDIOC_STREAMON, tipo_arr)
-
-    def capturar_jpeg(self):
-        if self.fd < 0:
-            return None
-        rlist, _, _ = select.select([self.fd], [], [], 1.2)
-        if not rlist:
-            return None
-        b = bytearray(self._tam_buf)
-        struct.pack_into("<II", b, 0, 0, 1)
-        struct.pack_into("<I", b, self._off_mem, 1)
-        self.fcntl.ioctl(self.fd, self._VIDIOC_DQBUF, b)
-        idx = struct.unpack_from("<I", b, 0)[0]
-        usados = struct.unpack_from("<I", b, 8)[0]
-        crudo = bytes(self.buffers[idx][:usados])
-        self.fcntl.ioctl(self.fd, self._VIDIOC_QBUF, b)
-
-        ini = crudo.find(b"\xff\xd8")
-        if ini >= 0:
-            fin = crudo.rfind(b"\xff\xd9")
-            return crudo[ini : fin + 2] if fin > ini else crudo[ini:]
-        return None
-
-    def cerrar(self):
-        if self.fd >= 0:
-            try:
-                VIDIOC_STREAMOFF = 0x40045613
-                self.fcntl.ioctl(self.fd, VIDIOC_STREAMOFF, bytearray(struct.pack("<I", 1)))
-            except Exception:
-                pass
-        for mm in self.buffers:
-            try:
-                mm.close()
-            except Exception:
-                pass
-        self.buffers = []
-        if self.fd >= 0:
-            try:
-                os.close(self.fd)
-            except Exception:
-                pass
-            self.fd = -1
-
-def detectar_camaras_uvc():
-    """Detecta cámaras USB / Google Pixel 9 Pro XL en Linux (/sys/class/video4linux) o Windows."""
-    candidatas = []
-    if ES_LINUX and os.path.isdir("/sys/class/video4linux"):
-        try:
-            import fcntl  # type: ignore
-            VIDIOC_QUERYCAP = 0x80685600
-        except Exception:
-            fcntl = None
-            VIDIOC_QUERYCAP = 0
-
-        for entrada in sorted(os.listdir("/sys/class/video4linux")):
-            if not entrada.startswith("video"):
-                continue
-            dev_nodo = f"/dev/{entrada}"
-            if not os.path.exists(dev_nodo):
-                continue
-            ruta_sys = f"/sys/class/video4linux/{entrada}"
-            nombre_cam = entrada
-            try:
-                with open(f"{ruta_sys}/name", "r") as fn:
-                    nombre_cam = fn.read().strip()
-            except Exception:
-                pass
-            nom_low = nombre_cam.lower()
-            if any(ign in nom_low for ign in ("vidc", "venus", "isp", "cam-req", "codec", "metadata", "output")):
-                continue
-
-            ruta_real = ""
-            try:
-                ruta_real = os.path.realpath(f"{ruta_sys}/device").lower()
-            except Exception:
-                pass
-
-            # Verificar por V4L2_CAP_VIDEO_CAPTURE (0x01) que sea el nodo real de imagen y no el nodo secundario de metadatos UVC
-            if fcntl is not None:
-                fd_c = -1
-                try:
-                    fd_c = os.open(dev_nodo, os.O_RDWR | os.O_NONBLOCK)
-                    cap = bytearray(104)
-                    fcntl.ioctl(fd_c, VIDIOC_QUERYCAP, cap)
-                    caps_gral, dev_caps = struct.unpack_from("<II", cap, 84)
-                    caps_ef = dev_caps if (caps_gral & 0x80000000) else caps_gral
-                    if (caps_ef & 0x00000001) == 0:
-                        continue
-                except Exception:
-                    continue
-                finally:
-                    if fd_c >= 0:
-                        try:
-                            os.close(fd_c)
-                        except Exception:
-                            pass
-
-            es_usb_pixel = ("usb" in ruta_real) or any(k in nom_low for k in ("pixel", "android", "webcam", "uvc", "usb", "camera"))
-            etiqueta = f"📱 {nombre_cam} (Pixel / USB UVC)" if ("android" in nom_low or "pixel" in nom_low) else f"📷 {nombre_cam}"
-            candidatas.append((0 if es_usb_pixel else 1, dev_nodo, etiqueta))
-
-        candidatas.sort(key=lambda x: x[0])
-        if candidatas:
-            _, mejor_dev, mejor_nom = candidatas[0]
-            ESTADO_PANTALLA["camara_vision"]["disponible"] = True
-            ESTADO_PANTALLA["camara_vision"]["dispositivo"] = mejor_dev
-            ESTADO_PANTALLA["camara_vision"]["nombre_camara"] = f"{mejor_nom} · {mejor_dev}"
-            return mejor_dev, mejor_nom
-
-    if ES_WINDOWS:
-        try:
-            import cv2  # type: ignore
-            cap_w = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-            if cap_w is not None and cap_w.isOpened():
-                cap_w.release()
-                ESTADO_PANTALLA["camara_vision"]["disponible"] = True
-                ESTADO_PANTALLA["camara_vision"]["dispositivo"] = "usb:0"
-                ESTADO_PANTALLA["camara_vision"]["nombre_camara"] = "📷 Cámara USB / Pixel UVC (Windows)"
-                return "usb:0", "Cámara USB / Pixel UVC"
-        except Exception:
-            pass
-
-    # Si está llegando stream desde el navegador WebRTC, mantener disponible
-    if _ultimo_jpeg_camara and (time.time() - _ultimo_jpeg_ts < 8.0):
-        ESTADO_PANTALLA["camara_vision"]["disponible"] = True
-        return "browser", ESTADO_PANTALLA["camara_vision"]["nombre_camara"]
-
-    ESTADO_PANTALLA["camara_vision"]["disponible"] = False
-    ESTADO_PANTALLA["camara_vision"]["dispositivo"] = ""
-    ESTADO_PANTALLA["camara_vision"]["nombre_camara"] = "Conecta tu Pixel 9 Pro XL (Modo Cámara Web USB) al Hub"
-    return None, None
-
-def _cerrar_sesiones_camara_activas():
-    global _sesion_v4l2, _sesion_cv2
-    with _cam_lock:
-        if _sesion_v4l2 is not None:
-            try:
-                _sesion_v4l2.cerrar()
-            except Exception:
-                pass
-            _sesion_v4l2 = None
-        if _sesion_cv2 is not None:
-            try:
-                _sesion_cv2.release()
-            except Exception:
-                pass
-            _sesion_cv2 = None
-
-def _capturar_un_frame_interno():
-    """Obtiene un frame JPEG desde el Pixel 9 Pro XL / Webcam usando V4L2 nativo, OpenCV o ffmpeg."""
-    global _sesion_v4l2, _sesion_cv2, _ultimo_jpeg_camara, _ultimo_jpeg_ts
-    dev, _ = detectar_camaras_uvc()
-    if not dev:
-        return None
-    if dev == "browser":
-        return _ultimo_jpeg_camara
-
-    with _cam_lock:
-        # 1. En Linux priorizar lector V4L2 MJPEG directo (0% recodificación CPU)
-        if ES_LINUX and dev.startswith("/dev/video"):
-            try:
-                if _sesion_v4l2 is None or _sesion_v4l2.dev_path != dev:
-                    if _sesion_v4l2 is not None:
-                        _sesion_v4l2.cerrar()
-                    _sesion_v4l2 = _SesionV4L2Linux(dev, 640, 480)
-                    # Descartar primer cuadro de autoexposición inicial
-                    _sesion_v4l2.capturar_jpeg()
-                jpg = _sesion_v4l2.capturar_jpeg()
-                if jpg and len(jpg) > 400:
-                    _ultimo_jpeg_camara = jpg
-                    _ultimo_jpeg_ts = time.time()
-                    ESTADO_PANTALLA["camara_vision"]["motor"] = "V4L2-MJPEG Hardware"
-                    ESTADO_PANTALLA["camara_vision"]["ultima_captura_ts"] = _ultimo_jpeg_ts
-                    return jpg
-            except Exception:
-                if _sesion_v4l2 is not None:
-                    _sesion_v4l2.cerrar()
-                    _sesion_v4l2 = None
-
-        # 2. Fallback OpenCV (Windows o Linux con python3-opencv)
-        try:
-            import cv2  # type: ignore
-            idx_cam = int(dev.replace("/dev/video", "")) if dev.startswith("/dev/video") else 0
-            if _sesion_cv2 is None or not _sesion_cv2.isOpened():
-                backend = cv2.CAP_DSHOW if ES_WINDOWS else cv2.CAP_V4L2
-                _sesion_cv2 = cv2.VideoCapture(idx_cam, backend)
-                _sesion_cv2.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-                _sesion_cv2.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            ok_f, frame = _sesion_cv2.read()
-            if ok_f and frame is not None:
-                ok_j, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
-                if ok_j:
-                    jpg = buf.tobytes()
-                    _ultimo_jpeg_camara = jpg
-                    _ultimo_jpeg_ts = time.time()
-                    ESTADO_PANTALLA["camara_vision"]["motor"] = "OpenCV UVC"
-                    ESTADO_PANTALLA["camara_vision"]["ultima_captura_ts"] = _ultimo_jpeg_ts
-                    return jpg
-        except Exception:
-            if _sesion_cv2 is not None:
-                try:
-                    _sesion_cv2.release()
-                except Exception:
-                    pass
-                _sesion_cv2 = None
-
-        # 3. Fallback ffmpeg CLI en Linux (para cámaras YUYV sin OpenCV)
-        if ES_LINUX and dev.startswith("/dev/video") and shutil.which("ffmpeg"):
-            try:
-                res_ff = subprocess.run(
-                    ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "v4l2", "-video_size", "640x480", "-i", dev, "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "-"],
-                    capture_output=True,
-                    timeout=3.0,
-                )
-                if res_ff.returncode == 0 and res_ff.stdout.startswith(b"\xff\xd8"):
-                    _ultimo_jpeg_camara = res_ff.stdout
-                    _ultimo_jpeg_ts = time.time()
-                    ESTADO_PANTALLA["camara_vision"]["motor"] = "FFmpeg V4L2"
-                    ESTADO_PANTALLA["camara_vision"]["ultima_captura_ts"] = _ultimo_jpeg_ts
-                    return _ultimo_jpeg_camara
-            except Exception:
-                pass
-
-    return _ultimo_jpeg_camara if (_ultimo_jpeg_camara and time.time() - _ultimo_jpeg_ts < 5.0) else None
-
-def obtener_frame_camara_jpeg(forzar_fresco=False):
-    global _ultimo_pedido_camara_ts
-    ahora = time.time()
-    _ultimo_pedido_camara_ts = ahora
-    if not forzar_fresco and _ultimo_jpeg_camara and (ahora - _ultimo_jpeg_ts) < 0.22:
-        return _ultimo_jpeg_camara
-    return _capturar_un_frame_interno()
-
-def registrar_frame_navegador_base64(data_url):
-    """Permite alimentar la Visión IA también desde la cámara del navegador/celular si el usuario lo activa."""
-    global _ultimo_jpeg_camara, _ultimo_jpeg_ts, _ultimo_pedido_camara_ts
-    try:
-        if "," in data_url:
-            data_url = data_url.split(",", 1)[1]
-        raw = base64.b64decode(data_url)
-        if raw.startswith(b"\xff\xd8"):
-            _ultimo_jpeg_camara = raw
-            _ultimo_jpeg_ts = time.time()
-            _ultimo_pedido_camara_ts = _ultimo_jpeg_ts
-            ESTADO_PANTALLA["camara_vision"]["disponible"] = True
-            ESTADO_PANTALLA["camara_vision"]["motor"] = "WebRTC Navegador"
-            ESTADO_PANTALLA["camara_vision"]["nombre_camara"] = "📱 Cámara Activa desde Navegador / Pixel"
-            ESTADO_PANTALLA["camara_vision"]["ultima_captura_ts"] = _ultimo_jpeg_ts
-            return True
-    except Exception:
-        pass
-    return False
-
-def analizar_camara_con_ia(pregunta="Describe brevemente en español qué objeto, persona o texto estás viendo frente a la cámara."):
-    """Captura una imagen real del Pixel 9 Pro XL / Webcam y la analiza con Groq Multimodal Vision."""
-    ESTADO_PANTALLA["camara_vision"]["analizando_ia"] = True
-    try:
-        jpg = obtener_frame_camara_jpeg(forzar_fresco=True)
-        if not jpg:
-            msg_err = "No detecto imagen de cámara todavía. Conecta tu Pixel 9 Pro XL al Hub USB-C, selecciona 'Cámara web' en el celular y vuelve a intentarlo."
-            ESTADO_PANTALLA["camara_vision"]["ultimo_analisis"] = "⚠️ " + msg_err
-            ESTADO_PANTALLA["ultima_respuesta"] = "👁️ " + msg_err
-            hablar_voz(msg_err)
-            return msg_err
-
-        b64_img = base64.b64encode(jpg).decode("ascii")
-        instruccion = (
-            f"{pregunta}\n"
-            "(Responde en español natural, directo y conciso en máximo 2 o 3 oraciones para ser leído en voz alta por Androbot)."
-        )
-        mensajes_vis = [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": instruccion},
-                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}},
-                ],
-            }
-        ]
-
-        ultimo_err = None
-        respuesta_txt = ""
-        for api_k in API_KEYS_GROQ:
-            try:
-                cli = Groq(api_key=api_k)
-                for mod_v in MODELOS_VISION_GROQ:
-                    try:
-                        comp = cli.chat.completions.create(
-                            model=mod_v,
-                            messages=mensajes_vis,
-                            temperature=0.25,
-                            max_tokens=260,
-                        )
-                        txt = (comp.choices[0].message.content or "").strip()
-                        txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.DOTALL).strip()
-                        if txt:
-                            respuesta_txt = txt
-                            break
-                    except Exception as em:
-                        ultimo_err = em
-                        continue
-                if respuesta_txt:
-                    break
-            except Exception as ek:
-                ultimo_err = ek
-                continue
-
-        if not respuesta_txt:
-            respuesta_txt = f"Capturé la imagen de la cámara correctamente, pero el modelo de visión reportó: {ultimo_err}"
-
-        ESTADO_PANTALLA["camara_vision"]["ultimo_analisis"] = respuesta_txt
-        ESTADO_PANTALLA["ultima_respuesta"] = "👁️ Visión IA: " + respuesta_txt
-        hablar_voz(respuesta_txt)
-        return respuesta_txt
-    finally:
-        ESTADO_PANTALLA["camara_vision"]["analizando_ia"] = False
 
 # ------------------------------------------------------------------------------
 # 4️⃣ CONTROL SMART HOME LAN (SMART TV ROKU/CAST, LUCES IOT KASA/SHELLY, WAKE-ON-LAN)
@@ -3557,7 +2848,7 @@ def ejecutar_speedtest_real_mbps(anunciar_voz=True):
     st["progreso_pct"] = 8
     st["mbps_actual"] = 0.0
     try:
-        ctx = _ssl_ctx_telegram()
+        ctx = ssl.create_default_context()
         # Fase 1: Ping y Jitter
         pings = []
         for _ in range(3):
@@ -4695,18 +3986,18 @@ def abrir_spotify_app(uri="spotify:", texto_busqueda=""):
 
 def ejecutar_accion_pc_y_musica(entrada):
     """
-    Detecta órdenes para abrir aplicaciones (Spotify, YouTube, Calculadora, etc.)
-    o controlar la música en la bocina, actualiza la pantalla LCD del Arduino y responde con voz.
+    Detecta órdenes para Speedtest, Centinela, Smart Home LAN, Radar de red, Edge AI,
+    clima, hora, temporizadores, Spotify/YouTube y aplicaciones del sistema, respondiendo por voz.
     """
     global ultima_cancion_mostrada
     texto_limpio = entrada.strip()
     cmd = texto_limpio.lower().strip(".,¡!¿? ")
     cmd = re.sub(r"\s+", " ", cmd)
 
-    # 0.00A Suite 5-en-1: Speedtest, Centinela, Telegram, Visión IA (Pixel/UVC) y Smart Home LAN
+    # 0.00A Suite: Speedtest, Centinela, Smart Home LAN y Radar de Red
     if any(w in cmd for w in [
         "cerrar trafico", "cerrar tráfico", "cierra el trafico", "cierra el tráfico",
-        "cerrar gestor de red", "cerrar panel de red", "cerrar panel", "cerrar camara", "cerrar cámara", "volver a androbot"
+        "cerrar gestor de red", "cerrar panel de red", "cerrar panel", "volver a androbot"
     ]):
         ESTADO_PANTALLA["red_trafico"]["cerrar_modal_ts"] = time.time()
         silenciar_alerta_centinela()
@@ -4757,50 +4048,12 @@ def ejecutar_accion_pc_y_musica(entrada):
         hablar_voz(msg_c)
         return True
 
-    if any(w in cmd for w in [
-        "manda foto a telegram", "envia foto a telegram", "enviar foto a telegram", "mandar foto a telegram"
-    ]):
-        def _env_foto_voz():
-            ok_f, _ = notificar_evento_telegram("📸 <b>Captura solicitada por voz • Androbot UNO Q</b>", incluir_foto_camara=True)
-            txt_r = "Listo, envié la fotografía y el reporte a tu Telegram." if ok_f else "Primero vincula tu Token y Chat ID en el botón Centinela y Telegram."
-            ESTADO_PANTALLA["ultima_respuesta"] = ("📲 " if ok_f else "⚠️ ") + txt_r
-            hablar_voz(txt_r)
-        threading.Thread(target=_env_foto_voz, daemon=True).start()
-        return True
-
-    if any(w in cmd for w in [
-        "manda reporte a telegram", "mandar reporte a telegram", "enviar reporte a telegram",
-        "avisame al celular", "avísame al celular", "mensaje a telegram"
-    ]):
-        def _env_rep_voz():
-            rt = ESTADO_PANTALLA["red_trafico"]
-            ea = ESTADO_PANTALLA["edge_ai"]
-            rep_html = (
-                f"🤖 <b>REPORTE AUTÓNOMO • ANDROBOT UNO Q</b>\n\n"
-                f"• <b>CPU / Salud:</b> {ea['temp_cpu']:.1f}°C · Salud {ea['salud_pct']}%\n"
-                f"• <b>Tráfico Red:</b> ⬇ {rt['rx_str']} | ⬆ {rt['tx_str']}\n"
-                f"• <b>Latencia:</b> {rt['ping_ms']} ms ({rt['calidad']})\n"
-                f"• <b>Equipos LAN:</b> {rt['num_dispositivos']} conectados"
-            )
-            ok_t, _ = notificar_evento_telegram(rep_html, incluir_foto_camara=False)
-            txt_r = "Reporte completo enviado a tu Telegram." if ok_t else "Configura primero tu Bot de Telegram desde el panel en pantalla."
-            ESTADO_PANTALLA["ultima_respuesta"] = ("📲 " if ok_t else "⚠️ ") + txt_r
-            hablar_voz(txt_r)
-        threading.Thread(target=_env_rep_voz, daemon=True).start()
-        return True
-
-    if any(w in cmd for w in [
-        "que ves", "qué ves", "que estas viendo", "qué estás viendo", "que tengo en la mano",
-        "qué tengo en la mano", "mira la camara", "mira la cámara", "describe lo que ves",
-        "lee este texto", "lee lo que dice", "quien esta frente a la camara", "quién está frente a la cámara",
-        "analiza con la camara", "analiza con la cámara", "vision artificial", "visión artificial", "abrir camara", "abrir cámara"
-    ]):
-        ESTADO_PANTALLA["camara_vision"]["abrir_modal_ts"] = time.time()
-        pregunta_vis = entrada.strip()
-        if cmd in ("abrir camara", "abrir cámara", "vision artificial", "visión artificial"):
-            pregunta_vis = "Describe brevemente qué ves frente a la cámara en este momento."
-        ESTADO_PANTALLA["ultima_respuesta"] = "👁️ Capturando imagen de la cámara y analizando con Visión IA..."
-        threading.Thread(target=analizar_camara_con_ia, args=(pregunta_vis,), daemon=True).start()
+    if cmd in {"hora", "hora actual", "mostrar hora", "muestra la hora", "que hora es", "qué hora es"}:
+        hora_obj = datetime.datetime.now()
+        hora_str = hora_obj.strftime("%H:%M:%S")
+        hora_voz = hora_obj.strftime("%I y %M %p")
+        ESTADO_PANTALLA["ultima_respuesta"] = f"🕒 Hora actual: {hora_str}"
+        hablar_voz(f"Son las {hora_voz}")
         return True
 
     if any(w in cmd for w in [
@@ -4904,7 +4157,6 @@ def ejecutar_accion_pc_y_musica(entrada):
             msg_voz = f"En {clima['ciudad']} el clima tiene {clima['desc'].lower()}, con una temperatura de {clima['temp']} grados centígrados y {clima['hum']} por ciento de humedad."
             hablar_voz(msg_voz)
             ESTADO_PANTALLA["ultima_respuesta"] = f"{clima['icono']} Clima en {clima['ciudad']}: {clima['temp']}°C ({clima['desc']}), Humedad: {clima['hum']}%"
-            enviar_comando_serial_instantaneo(f"MSG:Clima {clima['ciudad']} {clima['temp']}C", "🌦️ Mostrando clima en pantalla LCD...")
         else:
             hablar_voz("No pude consultar el clima por internet en este momento.")
         return True
@@ -4933,9 +4185,8 @@ def ejecutar_accion_pc_y_musica(entrada):
     }:
         cancion = obtener_cancion_spotify()
         if cancion:
-            msg_limpio = quitar_acentos_basicos(cancion)
             ultima_cancion_mostrada = cancion
-            enviar_comando_serial_instantaneo(f"MSG:{msg_limpio}", f"🎵 Sonando ahora: {cancion}")
+            print(f" 🎵 Sonando ahora: {cancion}")
             hablar_voz(f"Está sonando {cancion}")
         else:
             print(" ⚠️ No se detectó ninguna canción reproduciéndose en Spotify en este momento.")
@@ -4950,7 +4201,7 @@ def ejecutar_accion_pc_y_musica(entrada):
     } or any(w in cmd for w in ["pausa la musica", "pausar la musica", "deten la musica", "para la musica", "reanuda la musica", "despausa"]):
         presionar_tecla_multimedia(VK_MEDIA_PLAY_PAUSE)
         ultima_cancion_mostrada = ""
-        enviar_comando_serial_instantaneo("MSG:Musica: Play / Pausa", "🎵 Alternando Play/Pausa de la música en tu bocina...")
+        print(" 🎵 Alternando Play/Pausa de la música en tu bocina...")
         hablar_voz("Alternando reproducción y pausa")
         return True
 
@@ -4963,7 +4214,7 @@ def ejecutar_accion_pc_y_musica(entrada):
     ]) or cmd in {"siguiente", "cambiala", "cámbiala", "cambiale", "cámbiale", "otra"}:
         presionar_tecla_multimedia(VK_MEDIA_NEXT_TRACK)
         ultima_cancion_mostrada = ""
-        enviar_comando_serial_instantaneo("MSG:Siguiente Cancion >>", "⏭️ Cambiando a la siguiente canción en Spotify...")
+        print(" ⏭️ Cambiando a la siguiente canción en Spotify...")
         hablar_voz("Siguiente canción")
         return True
 
@@ -4976,25 +4227,25 @@ def ejecutar_accion_pc_y_musica(entrada):
     ]) or cmd in {"anterior", "regresa", "regresar", "retrocede"}:
         presionar_tecla_multimedia(VK_MEDIA_PREV_TRACK)
         ultima_cancion_mostrada = ""
-        enviar_comando_serial_instantaneo("MSG:<< Cancion Anterior", "⏮️ Regresando a la canción anterior...")
+        print(" ⏮️ Regresando a la canción anterior...")
         hablar_voz("Canción anterior")
         return True
 
     if cmd in {"sube el volumen", "subir volumen", "mas volumen", "más volumen", "subele", "súbele", "sube volumen"}:
         presionar_tecla_multimedia(VK_VOLUME_UP, repeticiones=5)
-        enviar_comando_serial_instantaneo("MSG:Volumen Bocina: SUBIENDO (+)", "🔊 Subiendo el volumen de la bocina (+10%)...")
+        print(" 🔊 Subiendo el volumen de la bocina (+10%)...")
         hablar_voz("Subiendo volumen")
         return True
 
     if cmd in {"baja el volumen", "bajar volumen", "menos volumen", "bajale", "bájale", "baja volumen"}:
         presionar_tecla_multimedia(VK_VOLUME_DOWN, repeticiones=5)
-        enviar_comando_serial_instantaneo("MSG:Volumen Bocina: BAJANDO (-)", "🔉 Bajando el volumen de la bocina (-10%)...")
+        print(" 🔉 Bajando el volumen de la bocina (-10%)...")
         hablar_voz("Bajando volumen")
         return True
 
     if cmd in {"mute", "silenciar bocina", "silencia la bocina", "quitar sonido"}:
         presionar_tecla_multimedia(VK_VOLUME_MUTE)
-        enviar_comando_serial_instantaneo("MSG:Audio Bocina: MUTE", "🔇 Alternando silencio de la bocina...")
+        print(" 🔇 Alternando silencio de la bocina...")
         hablar_voz("Silenciando bocina")
         return True
 
@@ -5046,13 +4297,6 @@ def ejecutar_accion_pc_y_musica(entrada):
         cancion_detectada = obtener_cancion_spotify()
         if cancion_detectada:
             ultima_cancion_mostrada = cancion_detectada
-            msg_lcd = quitar_acentos_basicos(cancion_detectada)
-            enviar_comando_serial_instantaneo(f"MSG:{msg_lcd}", f"📟 Mostrando en LCD: {cancion_detectada}")
-        else:
-            enviar_comando_serial_instantaneo(
-                "MSG:Spotify Activo - Reproduciendo musica en bocina",
-                "📟 Mostrando estado de Spotify en la pantalla LCD..."
-            )
         return True
 
     # 3. Buscar/Reproducir una canción o artista en YouTube
@@ -5067,8 +4311,6 @@ def ejecutar_accion_pc_y_musica(entrada):
         hablar_voz(f"Buscando {busqueda} en YouTube")
         webbrowser.open(url)
         ultima_cancion_mostrada = ""
-        msg_lcd = quitar_acentos_basicos(f"YouTube: {busqueda}")
-        enviar_comando_serial_instantaneo(f"MSG:{msg_lcd}", "📟 Actualizando pantalla LCD...")
         return True
 
     # 4. Buscar/Reproducir una canción o artista específico en Spotify
@@ -5083,10 +4325,8 @@ def ejecutar_accion_pc_y_musica(entrada):
     )
     if m_sp:
         cancion = m_sp.group(1).strip()
-        es_comando_led = cancion in {"musica", "música", "algo", "el led", "los leds", "la luz", "las luces"} or any(
-            k_hw in cancion for k_hw in ("led", "leds", "modo policia", "modo policía", "patrulla", "parpadeo", "pantalla lcd")
-        )
-        if not es_comando_led:
+        es_orden_generica = cancion in {"musica", "música", "algo"}
+        if not es_orden_generica:
             cancion_limpia = _limpiar_consulta_spotify(cancion)
             res_track = ["", "", ""]
 
@@ -5170,7 +4410,6 @@ def ejecutar_accion_pc_y_musica(entrada):
                             c_act = obtener_cancion_spotify()
                             if c_act:
                                 ultima_cancion_mostrada = c_act
-                                enviar_comando_serial_instantaneo(f"MSG:{quitar_acentos_basicos(c_act)}", f"📟 Sonando: {c_act}")
                             return
 
                     # Caso B: Arranque en frío de app nativa O WebApp/PWA en https://open.spotify.com/track/<ID>
@@ -5222,14 +4461,10 @@ def ejecutar_accion_pc_y_musica(entrada):
                     c_fin = obtener_cancion_spotify()
                     if c_fin:
                         ultima_cancion_mostrada = c_fin
-                        enviar_comando_serial_instantaneo(f"MSG:{quitar_acentos_basicos(c_fin)}", f"📟 Sonando: {c_fin}")
 
             threading.Thread(target=_auto_play_async, daemon=True).start()
 
             ultima_cancion_mostrada = ""
-            texto_lcd_ini = f"Spotify: {tit_exacto} - {art_exacto}" if (tid_exacto and tit_exacto) else f"Spotify: {cancion}"
-            msg_lcd = quitar_acentos_basicos(texto_lcd_ini)
-            enviar_comando_serial_instantaneo(f"MSG:{msg_lcd}", "📟 Mostrando canción en la pantalla LCD...")
             return True
 
     # 5. Abrir otras aplicaciones (Windows / Linux)
@@ -5237,14 +4472,12 @@ def ejecutar_accion_pc_y_musica(entrada):
         print(" ▶️ Abriendo YouTube en el navegador...")
         hablar_voz("Abriendo YouTube")
         webbrowser.open("https://www.youtube.com")
-        enviar_comando_serial_instantaneo("MSG:App Abierta: YouTube", "📟 Actualizando pantalla LCD...")
         return True
 
     if cmd in {"abre google", "abrir google", "abre el navegador", "abrir navegador", "abre chrome", "google"}:
         print(" 🌐 Abriendo Google en el navegador...")
         hablar_voz("Abriendo Google")
         webbrowser.open("https://www.google.com")
-        enviar_comando_serial_instantaneo("MSG:App Abierta: Google", "📟 Actualizando pantalla LCD...")
         return True
 
     m_google = re.match(r"^(?:busca en google|buscar en google)\s+(.+)$", cmd)
@@ -5253,8 +4486,6 @@ def ejecutar_accion_pc_y_musica(entrada):
         print(f" 🔍 Buscando en Google: '{tema}'...")
         hablar_voz(f"Buscando {tema} en Google")
         webbrowser.open("https://www.google.com/search?q=" + urllib.parse.quote(tema))
-        msg_lcd = quitar_acentos_basicos(f"Google: {tema}")
-        enviar_comando_serial_instantaneo(f"MSG:{msg_lcd}", "📟 Actualizando pantalla LCD...")
         return True
 
     if cmd in {"abre la calculadora", "abre calculadora", "abrir calculadora", "calculadora"}:
@@ -5267,7 +4498,6 @@ def ejecutar_accion_pc_y_musica(entrada):
                 if shutil.which(app_calc):
                     subprocess.Popen([app_calc])
                     break
-        enviar_comando_serial_instantaneo("MSG:App Abierta: Calculadora", "📟 Actualizando pantalla LCD...")
         return True
 
     if cmd in {"abre el bloc de notas", "abre bloc de notas", "abrir bloc de notas", "bloc de notas", "notepad"}:
@@ -5280,7 +4510,6 @@ def ejecutar_accion_pc_y_musica(entrada):
                 if shutil.which(app_txt):
                     subprocess.Popen([app_txt])
                     break
-        enviar_comando_serial_instantaneo("MSG:App Abierta: Bloc de Notas", "📟 Actualizando pantalla LCD...")
         return True
 
     if cmd in {"abre el explorador", "abre explorador", "explorador de archivos"}:
@@ -5290,260 +4519,9 @@ def ejecutar_accion_pc_y_musica(entrada):
             subprocess.Popen(["explorer.exe"])
         elif shutil.which("xdg-open"):
             subprocess.Popen(["xdg-open", os.path.expanduser("~")])
-        enviar_comando_serial_instantaneo("MSG:App Abierta: Explorador", "📟 Actualizando pantalla LCD...")
         return True
 
     return False
-
-def traducir_comando_especial_led(entrada):
-    """
-    Detecta comandos especiales de LEDs, Pantalla LCD (cortos y largos) y Sensor de Temperatura
-    para ejecutarlos en tiempo real por el puerto serial sin recompilar, devolviendo
-    (codigo_serial, mensaje_consola, texto_para_hablar).
-    """
-    global ultima_temperatura_leida
-    texto_limpio = entrada.strip()
-    cmd = texto_limpio.lower().strip(".,¡!¿? ")
-    cmd = re.sub(r"\s+", " ", cmd)
-
-    if cmd in {"detectar lcd", "escanear lcd", "probar lcd", "iniciar lcd", "lcd"}:
-        return ("SCAN_LCD", "🔍 Escaneando bus I2C en A4/A5 (Wire2) y SDA/SCL (Wire) para inicializar la pantalla LCD...", "Detectando pantalla LCD")
-
-    # 0. Mensajes personalizados para la Pantalla LCD (cortos y largos con scroll automático)
-    patrones_msg = [
-        r"^(?:mensaje|lcd|pantalla|mostrar en pantalla|muestra en pantalla|muestra en el lcd|mostrar en el lcd|escribe en la pantalla|escribe en el lcd|escribe|pon en la pantalla|pon en el lcd)\s*[:,-]?\s+(.+)$"
-    ]
-    for pat in patrones_msg:
-        m = re.match(pat, texto_limpio, flags=re.IGNORECASE)
-        if m:
-            contenido_msg = quitar_acentos_basicos(m.group(1).strip(" \"'.,"))
-            if contenido_msg:
-                tipo_txt = "en carrusel deslizante" if len(contenido_msg) > 16 else "fijo"
-                return (
-                    f"MSG:{contenido_msg}",
-                    f"📟 Enviando mensaje ({tipo_txt}) a la Pantalla LCD: \"{contenido_msg}\"...",
-                    "Mensaje enviado a la pantalla"
-                )
-
-    # 0.1 Consultar Temperatura del Sensor
-    comandos_temp = {
-        "temperatura", "temp", "ver temperatura", "mostrar temperatura",
-        "muestra la temperatura", "que temperatura hay", "qué temperatura hay",
-        "cual es la temperatura", "cuál es la temperatura", "leer temperatura",
-        "sensor de temperatura", "cuantos grados hay", "cuántos grados hay"
-    }
-    if cmd in comandos_temp:
-        info = obtener_telemetria_edge_ai()
-        temp_val = info["temp_cpu"]
-        return (
-            "TEMP",
-            f"🌡️ Temperatura interna del procesador Arduino: {temp_val:.1f} °C (Salud: {info['salud_pct']}%)...",
-            f"La temperatura interna del procesador es de {temp_val:.1f} grados centígrados, con estado {info['estado'].lower()} y {info['salud_pct']} por ciento de salud"
-        )
-
-    # 0.2 Sincronizar Hora con la Pantalla LCD
-    comandos_hora_lcd = {
-        "hora", "sincronizar hora", "actualiza la hora", "actualizar hora",
-        "pon la hora", "mostrar hora", "muestra la hora", "hora en el lcd",
-        "hora en pantalla", "que hora es", "qué hora es"
-    }
-    if cmd in comandos_hora_lcd:
-        hora_obj = datetime.datetime.now()
-        hora_str = hora_obj.strftime("%H:%M:%S")
-        hora_voz = hora_obj.strftime("%I y %M %p")
-        return (
-            f"TIME:{hora_str}",
-            f"🕒 Sincronizando hora actual ({hora_str}) en la Pantalla LCD...",
-            f"Son las {hora_voz}"
-        )
-
-    # 0.3 Control de Encendido / Apagado de la Pantalla LCD (Luz de fondo y textos)
-    comandos_lcd_off = {
-        "apaga la pantalla", "apagar pantalla", "apaga pantalla", "apaga el lcd",
-        "apagar el lcd", "apaga lcd", "apagar lcd", "pantalla off", "lcd off",
-        "apaga la luz de la pantalla", "apagar luz pantalla", "apaga la luz del lcd"
-    }
-    if cmd in comandos_lcd_off:
-        return ("LCD_OFF", "🌑 Enviando orden instantánea: APAGAR PANTALLA LCD...", "Apagando la pantalla")
-
-    comandos_lcd_on = {
-        "prende la pantalla", "prender pantalla", "prende pantalla", "prende el lcd",
-        "prender el lcd", "prende lcd", "prender lcd", "enciende la pantalla",
-        "encender pantalla", "enciende el lcd", "encender el lcd", "pantalla on", "lcd on",
-        "prende la luz de la pantalla", "prender luz pantalla"
-    }
-    if cmd in comandos_lcd_on:
-        return ("LCD_ON", "☀️ Enviando orden instantánea: ENCENDER PANTALLA LCD...", "Encendiendo la pantalla")
-
-    # 1. Apagar todo / Detener
-    comandos_apagar_todo = {
-        "off", "apagar", "apaga", "apagar todo", "apaga todo", "apagar todos",
-        "apaga todos", "apagar leds", "apaga leds", "apaga los leds", "apagar los leds",
-        "apaga el led", "apagar el led", "apagalo", "apágalo", "apagalos", "apágalos",
-        "apaga las luces", "apagar las luces", "apagar luces", "detener", "deten",
-        "detén", "para", "parar", "detener luces", "apaga la patrulla", "apagar patrulla"
-    }
-    if cmd in comandos_apagar_todo:
-        return ("OFF", "🛑 Enviando orden instantánea: APAGAR TODOS LOS LEDS...", "Apagando todas las luces")
-
-    # 2. Prender todo
-    comandos_prender_todo = {
-        "on", "prender", "prende", "prender todo", "prende todo", "prender todos",
-        "prende todos", "prender leds", "prende leds", "prende los leds", "prender los leds",
-        "prende el led", "prender el led", "enciende", "encender", "enciende todo",
-        "encender todo", "enciende los leds", "encender los leds", "enciende el led",
-        "encender el led", "prende las luces", "prender las luces", "prender luces"
-    }
-    if cmd in comandos_prender_todo:
-        return ("ON", "💡 Enviando orden instantánea: ENCENDER TODOS LOS LEDS (Pines 10, 11, 13)...", "Encendiendo todas las luces")
-
-    # 3. Control directo LED Rojo (Pin 10)
-    comandos_rojo_on = {
-        "rojo on", "prender rojo", "prende rojo", "prende el rojo", "prender el rojo",
-        "prende el led rojo", "prender el led rojo", "prender led rojo", "prende led rojo",
-        "enciende el rojo", "encender el rojo", "enciende el led rojo", "encender el led rojo",
-        "enciende rojo", "activar rojo", "activa el rojo"
-    }
-    if cmd in comandos_rojo_on:
-        return ("ROJO_ON", "🔴 Enviando orden instantánea: ENCENDER LED ROJO (Pin 10)...", "Encendiendo el LED rojo")
-
-    comandos_rojo_off = {
-        "rojo off", "apagar rojo", "apaga rojo", "apaga el rojo", "apagar el rojo",
-        "apaga el led rojo", "apagar el led rojo", "apagar led rojo", "apaga led rojo",
-        "desactiva el rojo", "desactivar rojo"
-    }
-    if cmd in comandos_rojo_off:
-        return ("ROJO_OFF", "⚫ Enviando orden instantánea: APAGAR LED ROJO (Pin 10)...", "Apagando el LED rojo")
-
-    # 4. Control directo LED Azul (Pin 11)
-    comandos_azul_on = {
-        "azul on", "prender azul", "prende azul", "prende el azul", "prender el azul",
-        "prende el led azul", "prender el led azul", "prender led azul", "prende led azul",
-        "enciende el azul", "encender el azul", "enciende el led azul", "encender el led azul",
-        "enciende azul", "activar azul", "activa el azul"
-    }
-    if cmd in comandos_azul_on:
-        return ("AZUL_ON", "🔵 Enviando orden instantánea: ENCENDER LED AZUL (Pin 11)...", "Encendiendo el LED azul")
-
-    comandos_azul_off = {
-        "azul off", "apagar azul", "apaga azul", "apaga el azul", "apagar el azul",
-        "apaga el led azul", "apagar el led azul", "apagar led azul", "apaga led azul",
-        "desactiva el azul", "desactivar azul"
-    }
-    if cmd in comandos_azul_off:
-        return ("AZUL_OFF", "⚫ Enviando orden instantánea: APAGAR LED AZUL (Pin 11)...", "Apagando el LED azul")
-
-    # 5. Modo Policía / Patrulla
-    comandos_policia = {
-        "policia", "policía", "patrulla", "sirena", "modo policia", "modo policía",
-        "modo patrulla", "luces de policia", "luces de policía", "luces policiales",
-        "juego de luces", "juego de luces policial", "prende la patrulla", "activar patrulla"
-    }
-    if cmd in comandos_policia:
-        return ("POLICIA", "🚓 Enviando orden instantánea: MODO PATRULLA POLICIAL (Pines 10 y 11)...", "Activando modo patrulla policial")
-
-    # 6. Modo Parpadeo / Blink
-    comandos_blink = {
-        "parpadeo", "parpadear", "parpadea", "blink", "modo parpadeo",
-        "haz que parpadee", "haz que parpadeen", "parpadee"
-    }
-    if cmd in comandos_blink:
-        return ("BLINK", "✨ Enviando orden instantánea: MODO PARPADEO (Pines 10 y 11)...", "Activando modo parpadeo")
-
-    # 7. Prender o apagar un número de pin específico
-    match_on = re.match(
-        r"^(?:prende|prender|enciende|encender|activa|activar)\s+(?:el\s+)?(?:led\s+del\s+)?pin\s+(\d+)$",
-        cmd
-    ) or re.match(r"^pin\s+(\d+)\s+on$", cmd)
-    if match_on:
-        pin_num = int(match_on.group(1))
-        if 2 <= pin_num <= 13:
-            return (f"PIN_{pin_num}_ON", f"📌 Enviando orden instantánea: ENCENDER PIN {pin_num}...", f"Encendiendo pin {pin_num}")
-
-    match_off = re.match(
-        r"^(?:apaga|apagar|desactiva|desactivar)\s+(?:el\s+)?(?:led\s+del\s+)?pin\s+(\d+)$",
-        cmd
-    ) or re.match(r"^pin\s+(\d+)\s+off$", cmd)
-    if match_off:
-        pin_num = int(match_off.group(1))
-        if 2 <= pin_num <= 13:
-            return (f"PIN_{pin_num}_OFF", f"📌 Enviando orden instantánea: APAGAR PIN {pin_num}...", f"Apagando pin {pin_num}")
-
-    return None
-
-def _enviar_por_bridge_interno(comando_str):
-    """
-    Si el script corre dentro del Debian Linux del Arduino UNO Q, envía el comando
-    al microcontrolador STM32 mediante el Arduino Router Bridge interno.
-    """
-    if BRIDGE_NATIVO is None:
-        return False
-    try:
-        res = BRIDGE_NATIVO.call("comando", str(comando_str))
-        return bool(res)
-    except Exception:
-        return False
-
-def sincronizar_hora_serial():
-    """Envía la hora actual al Arduino UNO Q (por Bridge interno o USB Serial) para actualizar el reloj del LCD."""
-    hora_str = datetime.datetime.now().strftime("%H:%M:%S")
-    if _enviar_por_bridge_interno(f"TIME:{hora_str}"):
-        return
-    with serial_lock:
-        if ser and ser.is_open:
-            try:
-                ser.write(f"TIME:{hora_str}\n".encode("utf-8"))
-                ser.flush()
-            except Exception:
-                pass
-
-def enviar_comando_serial_instantaneo(codigo_serial, mensaje_feedback):
-    """Actualiza la Pantalla Grande HDMI y envía el comando al Arduino UNO Q."""
-    global ser, firmware_instantaneo_activo, ultima_temperatura_leida
-
-    # Actualizar siempre la Pantalla Grande (Monitor HDMI / TV) al instante
-    actualizar_estado_visual_comando(codigo_serial)
-
-    # 1. Si corre internamente dentro del Linux del Arduino UNO Q, usar Bridge RPC directo
-    if BRIDGE_NATIVO is not None:
-        ESTADO_PANTALLA["conectado_arduino"] = True
-        print(f" {mensaje_feedback}")
-        ok = _enviar_por_bridge_interno(codigo_serial)
-        if codigo_serial.upper() in ("TEMP", "TEMPERATURA"):
-            try:
-                t_leida = BRIDGE_NATIVO.call("obtener_temp")
-                if t_leida is not None:
-                    ultima_temperatura_leida = float(t_leida)
-            except Exception:
-                pass
-        if ok:
-            return True
-
-    # 2. Comunicación por USB Serial (en Laptop Windows/Linux o puerto USB ACM)
-    if not firmware_instantaneo_activo and FIRMWARE_CONTROL_INSTANTANEO:
-        print(" 🔄 Restaurando primero el firmware de control instantáneo...")
-        compilar_y_subir(FIRMWARE_CONTROL_INSTANTANEO, es_firmware_base=True)
-        time.sleep(1.2)
-
-    with serial_lock:
-        conectado = bool(ser and ser.is_open)
-    ESTADO_PANTALLA["conectado_arduino"] = conectado
-
-    if not conectado:
-        if not conectar_serial(silencioso=True):
-            print(f" 🖥️ [PANTALLA GRANDE]: {mensaje_feedback}")
-            return True
-
-    try:
-        print(f" {mensaje_feedback}")
-        with serial_lock:
-            ser.write((codigo_serial + "\n").encode("utf-8"))
-            ser.flush()
-        ESTADO_PANTALLA["conectado_arduino"] = True
-        return True
-    except Exception as e:
-        print(f" ❌ Error al enviar comando serial: {e}")
-        return False
 
 def escuchar_microfono(duracion_max=8.0, fs=16000, modo_autonomo=False):
     """
@@ -5700,224 +4678,6 @@ def escuchar_microfono(duracion_max=8.0, fs=16000, modo_autonomo=False):
         time.sleep(1.0)
         return ""
 
-def _filtrar_puertos_usb_reales():
-    """Ignora UARTs internos del SoC en Linux (/dev/ttyMSM*, /dev/ttyS*) para no saturar CPU intentando abrirlos."""
-    todos = list(serial.tools.list_ports.comports())
-    if not ES_LINUX:
-        return [p for p in todos if (p.device or "").upper() != "COM1"]
-    validos = []
-    for p in todos:
-        dev_low = (p.device or "").lower()
-        if any(k in dev_low for k in ("ttyacm", "ttyusb", "arduino")):
-            validos.append(p)
-    return validos
-
-def detectar_puerto(preferido=None, usar_cli=False):
-    puertos = _filtrar_puertos_usb_reales()
-
-    if usar_cli and puertos and os.path.isfile(ARDUINO_CLI):
-        try:
-            res = subprocess.run(
-                [ARDUINO_CLI, "board", "list", "--format", "json"],
-                capture_output=True, text=True, timeout=4
-            )
-            if res.returncode == 0 and res.stdout.strip():
-                data = json.loads(res.stdout)
-                detected_ports = data.get("detected_ports", data if isinstance(data, list) else [])
-                for item in detected_ports:
-                    port_info = item.get("port", {})
-                    address = port_info.get("address")
-                    boards = item.get("matching_boards", [])
-                    for b in boards:
-                        if b.get("fqbn") == PLACA and address:
-                            return address
-        except Exception:
-            pass
-
-    if not puertos:
-        if ES_LINUX:
-            for dev_cand in ("/dev/ttyACM0", "/dev/ttyACM1", "/dev/ttyUSB0"):
-                if os.path.exists(dev_cand):
-                    return dev_cand
-            return ""
-        return preferido or PUERTO
-
-    for p in puertos:
-        desc = (p.description or "").lower()
-        hwid = (p.hwid or "").lower()
-        dev_name = (p.device or "").lower()
-        if p.vid == 0x2341 or "arduino" in desc or "uno q" in desc or "2341:0078" in hwid or "ttyacm" in dev_name:
-            return p.device
-
-    nombres_activos = [p.device.upper() for p in puertos]
-    if preferido and preferido.upper() in nombres_activos:
-        return preferido if not ES_WINDOWS else preferido.upper()
-
-    return puertos[0].device
-
-def conectar_serial(silencioso=False, usar_cli=False):
-    global ser, PUERTO, aviso_desconexion_mostrado
-
-    # Si corremos dentro del Linux del Arduino UNO Q con Bridge nativo activo:
-    if BRIDGE_NATIVO is not None:
-        if not silencioso:
-            print("\n ✅ Conexión interna establecida con el microcontrolador STM32 (Arduino Router Bridge)\n")
-        threading.Timer(1.0, sincronizar_hora_serial).start()
-        return True
-
-    conectado_ok = False
-    with serial_lock:
-        try:
-            if ser and ser.is_open:
-                ser.close()
-        except Exception:
-            pass
-
-        puerto_detectado = detectar_puerto(PUERTO, usar_cli=usar_cli)
-        if not puerto_detectado:
-            ser = None
-            if not silencioso:
-                print("\n ℹ️ Modo Hub USB-C Autónomo activo (sin placa serial externa conectada).\n")
-            return False
-
-        if puerto_detectado != PUERTO and not silencioso:
-            print(f"\n 🔍 Puerto detectado automáticamente: {puerto_detectado}")
-        PUERTO = puerto_detectado
-
-        try:
-            ser = serial.Serial(PUERTO, BAUDRATE, timeout=1)
-            aviso_desconexion_mostrado = False
-            conectado_ok = True
-            if not silencioso:
-                print(f"\n ✅ Conexión serial establecida en {PUERTO}\n")
-            else:
-                print(f"\r ✅ [USB CONECTADO]: Arduino detectado en {PUERTO}              ")
-        except Exception:
-            ser = None
-            if not silencioso:
-                puertos_disp = [p.device for p in _filtrar_puertos_usb_reales()]
-                info_puertos = f"Puertos activos: {', '.join(puertos_disp)}" if puertos_disp else "0 puertos USB-Serial detectados"
-                print(f"\n ⚠️ No se pudo abrir {PUERTO} ({info_puertos}).")
-                print("    💡 Ejecutando en modo 100% autónomo por Hub USB-C.\n")
-
-    if conectado_ok:
-        threading.Timer(1.2, sincronizar_hora_serial).start()
-    return conectado_ok
-
-def hilo_lectura_serial():
-    global ser, mostrar_datos, leyendo_serial, subiendo_codigo, aviso_desconexion_mostrado, ultima_cancion_mostrada, ultima_temperatura_leida
-    ultimo_intento_reconexion = 0.0
-    ultima_sinc_hora = time.time()
-    ultimo_chequeo_spotify = 0.0
-    ultimo_chequeo_temp_bridge = 0.0
-
-    while leyendo_serial:
-        if subiendo_codigo:
-            time.sleep(0.2)
-            continue
-
-        ahora_ts = time.time()
-
-        # Modo Interno UNO Q (Bridge RPC): sincronizar reloj y temperatura periódicamente
-        if BRIDGE_NATIVO is not None:
-            if ahora_ts - ultima_sinc_hora >= 60.0:
-                ultima_sinc_hora = ahora_ts
-                sincronizar_hora_serial()
-            if ahora_ts - ultimo_chequeo_temp_bridge >= 5.0:
-                ultimo_chequeo_temp_bridge = ahora_ts
-                try:
-                    t_b = BRIDGE_NATIVO.call("obtener_temp")
-                    if t_b is not None:
-                        ultima_temperatura_leida = float(t_b)
-                except Exception:
-                    pass
-            if firmware_instantaneo_activo and (ahora_ts - ultimo_chequeo_spotify >= 2.5):
-                ultimo_chequeo_spotify = ahora_ts
-                cancion_actual = obtener_cancion_spotify()
-                if cancion_actual and cancion_actual != ultima_cancion_mostrada:
-                    ultima_cancion_mostrada = cancion_actual
-                    _enviar_por_bridge_interno(f"MSG:{quitar_acentos_basicos(cancion_actual)}")
-            time.sleep(0.2)
-            continue
-
-        conectado = False
-        with serial_lock:
-            conectado = bool(ser and ser.is_open)
-
-        if conectado:
-            if ahora_ts - ultima_sinc_hora >= 60.0:
-                ultima_sinc_hora = ahora_ts
-                sincronizar_hora_serial()
-
-            # Detectar automáticamente si cambió la canción en Spotify/YouTube cada 2 segundos
-            if firmware_instantaneo_activo and (ahora_ts - ultimo_chequeo_spotify >= 2.0):
-                ultimo_chequeo_spotify = ahora_ts
-                cancion_actual = obtener_cancion_spotify()
-                if cancion_actual and cancion_actual != ultima_cancion_mostrada:
-                    ultima_cancion_mostrada = cancion_actual
-                    msg_lcd = quitar_acentos_basicos(cancion_actual)
-                    try:
-                        with serial_lock:
-                            if ser and ser.is_open:
-                                ser.write(f"MSG:{msg_lcd}\n".encode("utf-8"))
-                                ser.flush()
-                    except Exception:
-                        pass
-
-            try:
-                if ser.in_waiting > 0:
-                    linea = ser.readline().decode("utf-8", errors="ignore").strip()
-                    if linea:
-                        timestamp = datetime.datetime.now().strftime("%H:%M:%S")
-                        buffer_serial.append(f"[{timestamp}] {linea}")
-                        if "[SENSOR TEMP]" in linea or "temp:" in linea.lower():
-                            m_t = re.search(r"(\d+(?:\.\d+)?)\s*°?[cC]", linea)
-                            if m_t:
-                                try:
-                                    ultima_temperatura_leida = float(m_t.group(1))
-                                except Exception:
-                                    pass
-                        if mostrar_datos:
-                            print(f"\r 📟 [ARDUINO]: {linea}")
-            except (serial.SerialException, OSError):
-                with serial_lock:
-                    try:
-                        if ser:
-                            ser.close()
-                    except Exception:
-                        pass
-                    ser = None
-                if not aviso_desconexion_mostrado:
-                    aviso_desconexion_mostrado = True
-                    print(f"\r ⚠️ [AVISO]: Se desconectó el Arduino de {PUERTO}. Esperando reconexión...")
-            except Exception:
-                pass
-        else:
-            ahora = time.time()
-            if ahora - ultimo_intento_reconexion >= 10.0:
-                ultimo_intento_reconexion = ahora
-                puertos_activos = _filtrar_puertos_usb_reales()
-                if puertos_activos:
-                    conectar_serial(silencioso=True, usar_cli=False)
-            time.sleep(1.5)
-            continue
-
-        time.sleep(0.05)
-
-def limpiar_codigo(texto):
-    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL).strip()
-    patron = r"```(?:cpp|c\+\+|c|ino|arduino)?\s*\n(.*?)```"
-    coincidencias = re.findall(patron, texto, re.DOTALL | re.IGNORECASE)
-    if coincidencias:
-        return coincidencias[0].strip()
-    return texto.strip()
-
-def es_codigo_arduino(texto):
-    return bool(
-        re.search(r"void\s+setup\s*\(", texto) and
-        re.search(r"void\s+loop\s*\(", texto)
-    )
-
 def podar_historial(historial, max_turnos=3):
     """Mantiene el system prompt inicial y solo los últimos N turnos para no agotar tokens."""
     if not historial:
@@ -5954,110 +4714,6 @@ def llamar_ia(mensajes, max_tokens=480):
     if ultimo_error is not None:
         raise ultimo_error
     raise RuntimeError("No se pudo obtener respuesta de la IA (sin conexión o claves inválidas).")
-
-def compilar_y_subir(codigo, historial_actual=None, es_firmware_base=False):
-    global ser, subiendo_codigo, PUERTO, firmware_instantaneo_activo
-    subiendo_codigo = True
-
-    try:
-        print(" 🔌 Liberando puerto serial para compilación y subida...")
-        with serial_lock:
-            if ser and ser.is_open:
-                ser.close()
-            ser = None
-        time.sleep(0.5)
-
-        os.makedirs(CARPETA_PROYECTO, exist_ok=True)
-        ruta_ino = os.path.join(CARPETA_PROYECTO, ARCHIVO_INO)
-
-        print(f" 💾 Guardando y compilando código para {PLACA}...")
-        with open(ruta_ino, "w", encoding="utf-8") as f:
-            f.write(codigo)
-
-        cmd_compile = [ARDUINO_CLI, "compile", "--fqbn", PLACA, CARPETA_PROYECTO]
-        res_comp = subprocess.run(cmd_compile, capture_output=True, text=True)
-
-        if res_comp.returncode != 0 and historial_actual is not None:
-            error_msg = (res_comp.stderr or res_comp.stdout).strip()
-            print(" ⚠️ Ajustando detalle de compilación automáticamente con IA...")
-            mensajes_fix = historial_actual + [
-                {
-                    "role": "user",
-                    "content": (
-                        f"El código anterior dio este error al compilar para {PLACA}:\n"
-                        f"{error_msg}\n\n"
-                        "Corrige el código y devuelve ÚNICAMENTE el código C++ de Arduino completo "
-                        "(con void setup() y void loop()), sin explicaciones."
-                    )
-                }
-            ]
-            try:
-                codigo_corregido = limpiar_codigo(llamar_ia(mensajes_fix))
-                if es_codigo_arduino(codigo_corregido):
-                    with open(ruta_ino, "w", encoding="utf-8") as f:
-                        f.write(codigo_corregido)
-                    res_comp = subprocess.run(cmd_compile, capture_output=True, text=True)
-                    if res_comp.returncode == 0:
-                        historial_actual.append({"role": "assistant", "content": codigo_corregido})
-            except Exception:
-                pass
-
-        if res_comp.returncode != 0:
-            print(f" ❌ Error al compilar:\n{res_comp.stderr or res_comp.stdout}")
-            return
-
-        print(" ✅ Compilación exitosa.")
-
-        PUERTO = detectar_puerto(PUERTO)
-        puertos_activos = [p.device.upper() for p in serial.tools.list_ports.comports()]
-        if not puertos_activos and not ES_LINUX:
-            print(f" ❌ NO SE SUBIÓ AÚN: El código quedó compilado en '{ARCHIVO_INO}', pero Windows NO detecta el Arduino UNO Q.")
-            return
-
-        print(f" 🚀 Subiendo a {PUERTO} ({PLACA})...")
-        cmd_upload = [ARDUINO_CLI, "upload", "-p", PUERTO, "--fqbn", PLACA, CARPETA_PROYECTO]
-        res_up = subprocess.run(cmd_upload, capture_output=True, text=True)
-
-        if res_up.returncode != 0:
-            cmd_upload_alt = [ARDUINO_CLI, "upload", "--fqbn", PLACA, CARPETA_PROYECTO]
-            res_up_alt = subprocess.run(cmd_upload_alt, capture_output=True, text=True)
-            if res_up_alt.returncode == 0:
-                res_up = res_up_alt
-
-        if res_up.returncode != 0:
-            print(f" ❌ Error al subir:\n{res_up.stderr or res_up.stdout}")
-        else:
-            firmware_instantaneo_activo = es_firmware_base
-            print(" ✨ [ÉXITO] ¡Código subido físicamente al Arduino UNO Q! Reconectando monitor serial...")
-
-    finally:
-        time.sleep(1.0)
-        subiendo_codigo = False
-        if list(serial.tools.list_ports.comports()) or BRIDGE_NATIVO is not None:
-            conectar_serial(silencioso=False)
-
-def determinar_modo(entrada):
-    entrada_lower = entrada.lower().strip()
-
-    # Solo activar modo CODIGO si el usuario pide explícitamente programar o generar código C++ / sketch para Arduino
-    frases_codigo = [
-        "escribe el codigo", "escribe el código", "escribe un codigo", "escribe un código",
-        "escribe un sketch", "escribe el sketch", "genera un sketch", "genera el sketch",
-        "programa el arduino", "programar el arduino", "programa un sketch",
-        "codigo c++", "código c++", "sketch de arduino", "sketch arduino",
-        "nuevo sketch", "compilar codigo", "compilar código", "subir sketch"
-    ]
-    for fc in frases_codigo:
-        if fc in entrada_lower:
-            return "CODIGO"
-
-    return "CHARLA"
-
-def procesar_respuesta_ia(resp_cruda, modo):
-    codigo_limpio = limpiar_codigo(resp_cruda)
-    if es_codigo_arduino(codigo_limpio):
-        return codigo_limpio
-    return resp_cruda
 
 # ==========================================
 # 🖥️ DASHBOARD EN PANTALLA GRANDE (MONITOR HDMI / TV - PUERTO 5001)
@@ -6394,7 +5050,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     color: #cbd5e1;
     font-weight: 700;
   }
-  .lcd-virtual {
+  .edge-dictamen {
     margin-top: 16px;
     background: #06281e;
     border: 2px solid #10b981;
@@ -6736,7 +5392,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     border-bottom: 1px solid rgba(30, 41, 59, 0.65);
     font-size: 0.8rem;
   }
-  /* === SUITE 5 EN 1: CENTINELA, TELEGRAM, VISIÓN PIXEL, SMART HOME Y SPEEDTEST === */
+  /* === SUITE AVANZADA: CENTINELA IDS, SMART HOME LAN Y SPEEDTEST === */
   .sentinel-pill {
     display: flex;
     align-items: center;
@@ -6826,18 +5482,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     background: #ef4444;
     border-color: #ffffff;
   }
-  .smart-sleep-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1800;
-    background: radial-gradient(circle at center, rgba(9, 13, 24, 0.96), rgba(2, 4, 9, 0.99));
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  .smart-sleep-overlay.active { display: flex; }
   .speedtest-drawer {
     background: linear-gradient(135deg, rgba(14, 22, 40, 0.96), rgba(30, 27, 75, 0.65));
     border: 1px solid rgba(56, 189, 248, 0.45);
@@ -6849,25 +5493,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     gap: 18px;
   }
   .speedtest-drawer.open { display: flex; }
-  .vision-cam-frame {
-    position: relative;
-    width: 100%;
-    flex: 1;
-    min-height: 280px;
-    background: #050811;
-    border: 1.5px solid #1e293b;
-    border-radius: 16px;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .vision-cam-frame img, .vision-cam-frame video {
-    width: 100%;
-    height: 100%;
-    max-height: 52vh;
-    object-fit: contain;
-  }
   .suite-inp {
     width: 100%;
     background: #090d16;
@@ -6907,23 +5532,16 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- PROTECTOR DE AHORRO INTELIGENTE POR PRESENCIA (CÁMARA PIXEL / UVC) -->
-  <div id="smart-sleep-overlay" class="smart-sleep-overlay" onclick="despertarPorPresenciaManual()">
-    <div id="sleep-clock" style="font-size:5.2rem;font-weight:900;color:#38bdf8;letter-spacing:3px;text-shadow:0 0 30px rgba(56,189,248,0.4);">--:--</div>
-    <div style="font-size:1.2rem;color:#94a3b8;font-weight:700;margin-top:10px;">🌙 MODO REPOSO INTELIGENTE • AHORRO HDMI ACTIVO</div>
-    <div style="font-size:0.92rem;color:#64748b;margin-top:8px;">Acércate frente a la cámara (Pixel 9 Pro XL / USB) o toca la pantalla para despertar a Androbot</div>
-  </div>
-
   <header>
     <div class="brand">
       <img src="data:image/webp;base64,__AVATAR_B64__" style="width:44px;height:44px;border-radius:50%;border:2px solid #38bdf8;box-shadow:0 0 12px rgba(56,189,248,0.7);object-fit:cover;" alt="Androbot" />
       <div>
         <h1>ANDROBOT AI • ARDUINO UNO Q</h1>
-        <div style="color:var(--muted);font-size:0.95rem;">Sistema Autónomo de Voz, Visión IA, Ciberseguridad y Smart Home en Pantalla Grande</div>
+        <div style="color:var(--muted);font-size:0.95rem;">Sistema Autónomo de Voz, Edge AI, Ciberseguridad y Smart Home en Pantalla Grande</div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;">
-      <div id="sentinel-badge-top" class="sentinel-pill" onclick="abrirModalSuite()" title="Abrir Centro Centinela, Telegram y Smart Home">
+      <div id="sentinel-badge-top" class="sentinel-pill" onclick="abrirModalSuite()" title="Abrir Centro Centinela y Smart Home">
         <span>🛡️</span> <span id="sentinel-top-txt">Centinela ON</span>
       </div>
       <div id="net-badge-top" class="net-top-pill" onclick="abrirGestorRed()" title="Abrir Gestor de Tráfico y Speedtest">
@@ -6935,7 +5553,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       <span id="badge-conn" class="badge">● MODO AUTÓNOMO ACTIVO</span>
       <div class="clock-box">
         <div id="reloj" class="clock-time">--:--:--</div>
-        <div id="temp-box" class="clock-sub">🌡️ 24.5 °C</div>
+        <div id="cpu-audio-box" class="clock-sub">⚡ CPU -- °C | Audio USB Listo</div>
       </div>
     </div>
   </header>
@@ -7012,9 +5630,9 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
             <span id="ed-lat-lbl" style="color:#38bdf8;">⚡ Inferencia TinyML: 0.85 ms</span>
           </div>
         </div>
-        <div id="lcd-box" class="lcd-virtual" style="margin-top:10px;padding:11px 15px;font-size:1.05rem;">
+        <div id="edge-dictamen-box" class="edge-dictamen" style="margin-top:10px;padding:11px 15px;font-size:1.05rem;">
           <div style="font-size:0.74rem;opacity:0.75;margin-bottom:3px;">DICTAMEN DE MANTENIMIENTO PREDICTIVO (EDGE AI):</div>
-          <div id="banner-lcd">✅ ÓPTIMO: Nodo Edge operando estable</div>
+          <div id="edge-dictamen-txt">✅ ÓPTIMO: Nodo Edge operando estable</div>
         </div>
       </div>
     </div>
@@ -7057,8 +5675,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
         <div class="bubble-label">⚡ CONTROLES RÁPIDOS EN PANTALLA (O DILO CON TU VOZ):</div>
         <div class="controls-bar">
           <button class="btn" style="border-color:#38bdf8;color:#7dd3fc;background:rgba(14,165,233,0.16);box-shadow:0 0 14px rgba(56,189,248,0.28);" onclick="abrirGestorRed()">🌐 Gestionar Tráfico</button>
-          <button class="btn" style="border-color:#c084fc;color:#e9d5ff;background:rgba(168,85,247,0.16);box-shadow:0 0 14px rgba(168,85,247,0.25);" onclick="abrirModalVision()">👁️ Visión IA (Pixel / Cam)</button>
-          <button class="btn" style="border-color:#34d399;color:#a7f3d0;background:rgba(16,185,129,0.15);" onclick="abrirModalSuite()">🛡️ Centinela, Telegram & Smart Home</button>
+          <button class="btn" style="border-color:#34d399;color:#a7f3d0;background:rgba(16,185,129,0.15);" onclick="abrirModalSuite()">🛡️ Centinela & Smart Home</button>
           <button class="btn" style="border-color:#10b981;color:#6ee7b7;" onclick="enviarCmd('diagnostico del sistema')">📊 Diagnóstico Edge AI</button>
           <button class="btn" style="border-color:#f59e0b;color:#fcd34d;" onclick="enviarCmd('iniciar prueba de estres')">🔥 Prueba de Estrés IA</button>
           <button class="btn" onclick="enviarCmd('pon musica')">🎵 Poner Música</button>
@@ -7228,96 +5845,14 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- MODAL INTERACTIVO 2: VISIÓN ARTIFICIAL PIXEL 9 PRO XL / UVC + GROQ VISION IA -->
-  <div id="vision-modal-overlay" class="net-modal-overlay" onclick="if(event.target===this)cerrarModalVision()">
-    <div class="net-modal">
-      <div class="net-header">
-        <div>
-          <div class="net-title">👁️ CENTRO DE VISIÓN ARTIFICIAL • GOOGLE PIXEL 9 PRO XL / WEBCAM UVC + GROQ IA</div>
-          <div class="net-meta">
-            <span>📷 Fuente Activa: <b id="vis-cam-name">Buscando cámara USB / Pixel...</b></span>
-            <span>•</span>
-            <span>⚙️ Motor: <b id="vis-cam-engine">--</b></span>
-            <span>•</span>
-            <span>🏃 Movimiento Escena: <b id="vis-motion-lbl">0.0%</b></span>
-          </div>
-        </div>
-        <div class="net-actions-top">
-          <button class="net-btn primary" onclick="ejecutarAccionSuite('cam_detect')">🔄 Detectar Pixel / Cam</button>
-          <button id="btn-vis-presence" class="net-btn" onclick="ejecutarAccionSuite('cam_toggle_presence')">🌙 Ahorro Presencia: OFF</button>
-          <button id="btn-vis-webrtc" class="net-btn" onclick="alternarCamaraNavegador()">📱 Cam Navegador</button>
-          <button class="net-btn purple" onclick="ejecutarAccionSuite('tg_test_photo')">📸 Foto a Telegram</button>
-          <button class="net-btn close" onclick="cerrarModalVision()">✕ Volver</button>
-        </div>
-      </div>
-
-      <div class="net-body" style="grid-template-columns: 1.35fr 1fr;">
-        <div class="net-box" style="gap:10px;">
-          <div class="net-box-hdr" style="margin-bottom:2px;">
-            <span class="net-box-title">🎥 Monitor Óptico en Tiempo Real (UVC MJPEG Hardware / WebRTC)</span>
-            <span id="vis-live-pill" class="net-tag warn">● ESPERANDO SEÑAL</span>
-          </div>
-          <div class="vision-cam-frame">
-            <img id="cam-live-img" alt="Vista en vivo Pixel / Webcam" style="display:none;" />
-            <video id="cam-webrtc-video" autoplay playsinline muted style="display:none;"></video>
-            <div id="cam-empty-guide" style="padding:26px;max-width:520px;text-align:center;">
-              <div style="font-size:2.8rem;margin-bottom:8px;">📱🔌📷</div>
-              <div style="font-size:1.12rem;font-weight:900;color:#e2e8f0;margin-bottom:8px;">Conecta tu Google Pixel 9 Pro XL o Webcam al Hub USB-C</div>
-              <div style="font-size:0.86rem;color:#94a3b8;line-height:1.55;text-align:left;background:rgba(15,23,42,0.85);padding:12px 16px;border-radius:12px;border:1px solid #1e293b;">
-                <b>1.</b> Conecta tu <b>Pixel 9 Pro XL</b> por cable USB al Hub del Arduino UNO Q.<br>
-                <b>2.</b> En tu Pixel desliza la notificación <i>"Cargando este dispositivo por USB"</i>.<br>
-                <b>3.</b> Elige la opción nativa <b>"Cámara web" (Webcam)</b> (puedes alternar lente 1x / 0.5x / 5x).<br>
-                <b>4.</b> ¡El video aparecerá aquí automáticamente sin instalar ninguna app!
-              </div>
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <span style="font-size:0.8rem;color:#94a3b8;">💡 También puedes decir con tu voz: <b>"¿Qué tengo en la mano?"</b> o <b>"Lee este texto"</b></span>
-            <button id="btn-vis-analyze-now" class="net-btn purple" onclick="preguntarVisionIA('Describe detalladamente en español qué objeto, dispositivo, texto o persona estás viendo frente a la cámara.')">⚡ Analizar Imagen con IA Ahora</button>
-          </div>
-        </div>
-
-        <div class="net-right-col">
-          <div class="net-box">
-            <div class="net-box-hdr">
-              <span class="net-box-title">🧠 Acciones Rápidas de Visión Multimodal</span>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-              <button class="net-btn" style="font-size:0.82rem;padding:10px;" onclick="preguntarVisionIA('¿Qué objeto tengo en la mano o frente a la cámara y para qué sirve?')">🖐️ ¿Qué tengo en la mano?</button>
-              <button class="net-btn" style="font-size:0.82rem;padding:10px;" onclick="preguntarVisionIA('Lee todo el texto visible en la imagen y si está en otro idioma tradúcelo al español.')">📄 Leer / Traducir Texto</button>
-              <button class="net-btn" style="font-size:0.82rem;padding:10px;" onclick="preguntarVisionIA('Identifica qué componente electrónico, cable, herramienta o dispositivo aparece en la imagen.')">🔧 Identificar Componente</button>
-              <button class="net-btn" style="font-size:0.82rem;padding:10px;" onclick="preguntarVisionIA('Describe cuántas personas hay, qué están haciendo y cómo se ve el entorno.')">👤 Vigilar Entorno</button>
-            </div>
-            <form onsubmit="enviarPreguntaVisionForm(event)" style="display:flex;gap:8px;">
-              <input id="inp-vis-prompt" class="suite-inp" type="text" placeholder="Escribe una pregunta sobre lo que ve la cámara..." autocomplete="off" />
-              <button type="submit" class="net-btn primary" style="white-space:nowrap;">👁️ Preguntar</button>
-            </form>
-          </div>
-
-          <div class="net-box" style="flex:1;">
-            <div class="net-box-hdr">
-              <span class="net-box-title">🤖 Dictamen Visual de Androbot IA</span>
-              <span id="vis-ai-status" class="net-tag ok">● LISTO</span>
-            </div>
-            <div id="vis-ai-output" class="net-scroll" style="font-size:1.02rem;line-height:1.5;color:#f1f5f9;font-weight:600;padding:6px 4px;">
-              Conecta tu Google Pixel 9 Pro XL (modo Cámara Web USB) o webcam al Hub y presiona "Analizar Imagen con IA Ahora".
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL INTERACTIVO 3: CENTINELA CIBERSEGURIDAD + TELEGRAM BOT + SMART HOME LAN -->
+  <!-- MODAL INTERACTIVO 2: CENTINELA CIBERSEGURIDAD + SMART HOME LAN -->
   <div id="suite-modal-overlay" class="net-modal-overlay" onclick="if(event.target===this)cerrarModalSuite()">
     <div class="net-modal">
       <div class="net-header">
         <div>
-          <div class="net-title">🛡️ CENTRO CIBER-CENTINELA, ALERTAS TELEGRAM & CONTROL SMART HOME LAN</div>
+          <div class="net-title">🛡️ CENTRO CIBER-CENTINELA & CONTROL SMART HOME LAN</div>
           <div class="net-meta">
             <span>🚨 Eventos de Intrusión: <b id="su-intrusos-cnt">0</b></span>
-            <span>•</span>
-            <span>📲 Bot Telegram: <b id="su-tg-pill">Sin vincular</b></span>
             <span>•</span>
             <span>🏠 Equipos Smart Home: <b id="su-sh-cnt">0</b></span>
           </div>
@@ -7329,15 +5864,15 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
         </div>
       </div>
 
-      <div class="net-body" style="grid-template-columns: 1fr 1.25fr;">
+      <div class="net-body" style="grid-template-columns: 0.9fr 1.35fr;">
         <div class="net-right-col">
           <!-- TARJETA 1: MODO CENTINELA -->
-          <div class="net-box">
+          <div class="net-box" style="flex:1;">
             <div class="net-box-hdr">
               <span class="net-box-title">🛡️ 1. Modo Centinela (Defensa Activa Wi-Fi 24/7)</span>
               <span id="sen-modal-tag" class="net-tag ok">● VIGILANDO</span>
             </div>
-            <div style="font-size:0.84rem;color:#94a3b8;line-height:1.45;margin-bottom:10px;">
+            <div style="font-size:0.86rem;color:#94a3b8;line-height:1.55;margin-bottom:14px;">
               Ignora celulares y equipos domésticos normales; <b>solo dispara alarma</b> ante amenazas reales: <b>escaneo de puertos (Nmap)</b>, <b>fuerza bruta SSH</b>, <b>suplantación ARP (MITM)</b>, <b>ataques DoS</b> o actividad de una <b>IP marcada en Vigilancia</b>.
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -7345,35 +5880,12 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
               <button class="net-btn" onclick="cerrarAlertaCentinela()">🔕 Silenciar Alarma</button>
             </div>
           </div>
-
-          <!-- TARJETA 2: ALERTAS REMOTAS TELEGRAM -->
-          <div class="net-box" style="flex:1;">
-            <div class="net-box-hdr">
-              <span class="net-box-title">📲 2. Alertas Remotas a tu Celular (Telegram Bot)</span>
-            </div>
-            <div style="font-size:0.79rem;color:#94a3b8;margin-bottom:8px;">
-              1️⃣ Crea tu bot en <b>@BotFather</b> y pega el Token abajo · 2️⃣ Envía <i>"Hola"</i> a tu bot desde tu Pixel · 3️⃣ Pulsa <b>Autodetectar Chat ID</b>.
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <input id="inp-tg-token" class="suite-inp" type="password" placeholder="Pega aquí el Token de @BotFather (ej. 7123456:AAH...)" autocomplete="off" />
-              <div style="display:flex;gap:8px;">
-                <input id="inp-tg-chatid" class="suite-inp" type="text" placeholder="Chat ID (o usa Autodetectar)" autocomplete="off" oninput="this.dataset.edited='1'" />
-                <button id="btn-tg-detect" class="net-btn primary" style="white-space:nowrap;" onclick="autodetectarTelegramUI()">🔍 Autodetectar Chat ID</button>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
-                <button class="net-btn" style="border-color:#10b981;color:#6ee7b7;" onclick="guardarTelegramUI()">💾 Guardar</button>
-                <button class="net-btn" onclick="ejecutarAccionSuite('tg_test_msg')">📨 Enviar Reporte Prueba</button>
-                <button class="net-btn purple" onclick="ejecutarAccionSuite('tg_test_photo')">📸 Enviar Foto Pixel/Cam</button>
-              </div>
-              <div id="tg-status-lbl" style="font-size:0.8rem;color:#38bdf8;font-weight:700;margin-top:2px;">Sin envíos recientes.</div>
-            </div>
-          </div>
         </div>
 
         <!-- COLUMNA DERECHA: CONTROL SMART HOME LAN -->
         <div class="net-box">
           <div class="net-box-hdr">
-            <span class="net-box-title">🏠 3. Control Domótico Smart Home por Red Local (Sin Cables ni Relés)</span>
+            <span class="net-box-title">🏠 2. Control Domótico Smart Home por Red Local (Sin Cables ni Relés)</span>
             <span id="sh-cmd-status" style="font-size:0.78rem;color:#34d399;font-weight:800;">Listo</span>
           </div>
           <div style="font-size:0.81rem;color:#94a3b8;margin-bottom:8px;">
@@ -7427,10 +5939,11 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       }
       estadoActual = d;
       document.getElementById('reloj').textContent = d.hora;
-      document.getElementById('temp-box').textContent = '🌡️ ' + d.temperatura.toFixed(1) + ' °C  |  ' + (d.cancion || 'Audio USB Listo');
+      const tempCpuTop = (d.edge_ai && typeof d.edge_ai.temp_cpu === 'number') ? d.edge_ai.temp_cpu.toFixed(1) : '--';
+      document.getElementById('cpu-audio-box').textContent = '⚡ CPU ' + tempCpuTop + ' °C  |  ' + (d.cancion || 'Audio USB Listo');
       document.getElementById('txt-user').textContent = d.ultimo_usuario;
       document.getElementById('txt-ai').textContent = d.ultima_respuesta;
-      document.getElementById('banner-lcd').textContent = d.mensaje_banner;
+      document.getElementById('edge-dictamen-txt').textContent = (d.edge_ai && d.edge_ai.diagnostico) ? d.edge_ai.diagnostico : d.mensaje_banner;
 
       // 0. Actualizar Telemetría Edge AI (Industria 4.0)
       if (d.edge_ai) {
@@ -7464,19 +5977,19 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
         const iconoEst = ea.estado === 'CRITICO' ? '■ ' : (ea.estado === 'PRE-FALLA' ? '▲ ' : '● ');
         pill.textContent = iconoEst + ea.estado + ' · ' + ea.salud_pct + '%';
 
-        const lcdBox = document.getElementById('lcd-box');
+        const dictamenBox = document.getElementById('edge-dictamen-box');
         if (ea.estado === 'CRITICO') {
-          lcdBox.style.borderColor = '#ef4444';
-          lcdBox.style.color = '#fca5a5';
-          lcdBox.style.background = '#2a0a0e';
+          dictamenBox.style.borderColor = '#ef4444';
+          dictamenBox.style.color = '#fca5a5';
+          dictamenBox.style.background = '#2a0a0e';
         } else if (ea.estado === 'PRE-FALLA') {
-          lcdBox.style.borderColor = '#f59e0b';
-          lcdBox.style.color = '#fde68a';
-          lcdBox.style.background = '#271c07';
+          dictamenBox.style.borderColor = '#f59e0b';
+          dictamenBox.style.color = '#fde68a';
+          dictamenBox.style.background = '#271c07';
         } else {
-          lcdBox.style.borderColor = '#10b981';
-          lcdBox.style.color = '#6ee7b7';
-          lcdBox.style.background = '#06281e';
+          dictamenBox.style.borderColor = '#10b981';
+          dictamenBox.style.color = '#6ee7b7';
+          dictamenBox.style.background = '#06281e';
         }
       }
 
@@ -7537,7 +6050,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
         actualizarVistaRed(d.red_trafico);
       }
 
-      // 5. Actualizar Suite 5 en 1 (Centinela, Telegram, Visión Pixel, Smart Home, Speedtest)
+      // 5. Actualizar Suite (Centinela, Smart Home, Speedtest)
       actualizarVistaSuiteCompleta(d);
     } catch (e) {}
   }
@@ -7565,9 +6078,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     if (ev.key === 'Escape') {
       cerrarAlertaCentinela();
       cerrarGestorRed();
-      cerrarModalVision();
       cerrarModalSuite();
-      despertarPorPresenciaManual();
     }
   });
 
@@ -7775,22 +6286,11 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
   }
 
   // =========================================================================
-  // SUITE AVANZADA 5 EN 1: CENTINELA + TELEGRAM + VISIÓN PIXEL + SMART HOME + SPEEDTEST
+  // SUITE AVANZADA: CENTINELA IDS + SMART HOME LAN + SPEEDTEST
   // =========================================================================
-  let ultVisionModalTs = 0;
   let ultSmartHomeModalTs = 0;
   let speedtestEstabaCorriendo = false;
   let firmaSmartHomeAnterior = '';
-  let ultimoBlobCamUrl = null;
-  let streamWebRtc = null;
-  let prevPixelesGrises = null;
-  let movimientoActualPct = 0.0;
-  let ultimoMovimientoTs = Date.now();
-
-  const canvasMov = document.createElement('canvas');
-  canvasMov.width = 32;
-  canvasMov.height = 24;
-  const ctxMov = canvasMov.getContext('2d', { willReadFrequently: true });
 
   function escHtml(s) {
     return String(s || '')
@@ -7799,33 +6299,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;')
       .replaceAll("'", '&#39;');
-  }
-
-  function registrarActividadHumana() {
-    ultimoMovimientoTs = Date.now();
-  }
-  document.addEventListener('mousemove', registrarActividadHumana, { passive: true });
-  document.addEventListener('touchstart', () => { despertarPorPresenciaManual(); }, { passive: true });
-  document.addEventListener('click', registrarActividadHumana, { passive: true });
-
-  function despertarPorPresenciaManual(conSaludo = false) {
-    ultimoMovimientoTs = Date.now();
-    const sl = document.getElementById('smart-sleep-overlay');
-    if (sl && sl.classList.contains('active')) {
-      sl.classList.remove('active');
-      if (conSaludo) {
-        ejecutarAccionSuite('cam_wake_greet');
-      }
-    }
-  }
-
-  function abrirModalVision() {
-    document.getElementById('vision-modal-overlay').classList.add('open');
-    ejecutarAccionSuite('cam_detect');
-  }
-
-  function cerrarModalVision() {
-    document.getElementById('vision-modal-overlay').classList.remove('open');
   }
 
   function abrirModalSuite() {
@@ -7860,77 +6333,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     }
   }
 
-  async function autodetectarTelegramUI() {
-    const btn = document.getElementById('btn-tg-detect');
-    const tok = document.getElementById('inp-tg-token').value.trim();
-    const lbl = document.getElementById('tg-status-lbl');
-    btn.textContent = '⏳ Buscando...';
-    const res = await ejecutarAccionSuite('tg_autodetect', {token: tok});
-    btn.textContent = '🔍 Autodetectar Chat ID';
-    if (res && res.chat_id) {
-      const inpC = document.getElementById('inp-tg-chatid');
-      inpC.value = res.chat_id;
-      inpC.dataset.edited = '1';
-      document.getElementById('inp-tg-token').value = '';
-    }
-    if (res && res.msg) {
-      lbl.textContent = res.msg;
-      lbl.style.color = res.ok ? '#34d399' : '#fbbf24';
-    }
-  }
-
-  async function guardarTelegramUI() {
-    const tok = document.getElementById('inp-tg-token').value.trim();
-    const cid = document.getElementById('inp-tg-chatid').value.trim();
-    const lbl = document.getElementById('tg-status-lbl');
-    const res = await ejecutarAccionSuite('tg_save', {token: tok, chat_id: cid});
-    if (res && res.ok) {
-      document.getElementById('inp-tg-token').value = '';
-    }
-    if (res && res.msg) {
-      lbl.textContent = res.msg;
-      lbl.style.color = res.ok ? '#34d399' : '#fbbf24';
-    }
-  }
-
-  function preguntarVisionIA(pregunta) {
-    if (!pregunta || !pregunta.trim()) return;
-    document.getElementById('vis-ai-output').textContent = '⏳ Capturando cuadro en alta definición y consultando Visión IA...';
-    ejecutarAccionSuite('cam_analyze', {prompt: pregunta.trim()});
-  }
-
-  function enviarPreguntaVisionForm(e) {
-    e.preventDefault();
-    const inp = document.getElementById('inp-vis-prompt');
-    if (inp.value.trim()) {
-      preguntarVisionIA(inp.value.trim());
-      inp.value = '';
-    }
-  }
-
-  async function alternarCamaraNavegador() {
-    const vid = document.getElementById('cam-webrtc-video');
-    const btn = document.getElementById('btn-vis-webrtc');
-    if (streamWebRtc) {
-      streamWebRtc.getTracks().forEach(t => t.stop());
-      streamWebRtc = null;
-      vid.srcObject = null;
-      vid.style.display = 'none';
-      btn.textContent = '📱 Cam Navegador';
-      return;
-    }
-    try {
-      streamWebRtc = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
-      vid.srcObject = streamWebRtc;
-      vid.style.display = 'block';
-      document.getElementById('cam-live-img').style.display = 'none';
-      document.getElementById('cam-empty-guide').style.display = 'none';
-      btn.textContent = '⏹ Detener Cam Nav';
-    } catch (e) {
-      alert('No se pudo abrir cámara desde el navegador: ' + e.message + '. Si usas tu Pixel 9 Pro XL por USB en el Hub del Arduino, pulsa "🔄 Detectar Pixel / Cam".');
-    }
-  }
-
   function ejecutarSmartHomeUI(idx, comando) {
     const lista = (estadoActual.smarthome && estadoActual.smarthome.equipos) || [];
     const eq = lista[idx];
@@ -7948,112 +6350,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     await ejecutarAccionSuite('sh_add_webhook', {nombre: n.value.trim(), url: u.value.trim()});
     n.value = '';
     u.value = '';
-  }
-
-  function procesarMovimientoCuadro(fuenteImgOVideo) {
-    try {
-      ctxMov.drawImage(fuenteImgOVideo, 0, 0, 32, 24);
-      const rgba = ctxMov.getImageData(0, 0, 32, 24).data;
-      const grises = new Uint8Array(32 * 24);
-      let sumaDif = 0;
-      for (let i = 0, p = 0; i < rgba.length; i += 4, p++) {
-        const lum = (rgba[i] * 77 + rgba[i + 1] * 150 + rgba[i + 2] * 29) >> 8;
-        grises[p] = lum;
-        if (prevPixelesGrises) {
-          const d = Math.abs(lum - prevPixelesGrises[p]);
-          if (d > 14) sumaDif += d;
-        }
-      }
-      prevPixelesGrises = grises;
-      movimientoActualPct = Math.min(100, Math.round((sumaDif / (32 * 24 * 60)) * 1000) / 10);
-      const lblMov = document.getElementById('vis-motion-lbl');
-      if (lblMov) lblMov.textContent = movimientoActualPct.toFixed(1) + '%';
-
-      if (movimientoActualPct >= 5.5) {
-        despertarPorPresenciaManual(true);
-      }
-    } catch (e) {}
-  }
-
-  async function bucleCamaraYPresencia() {
-    const cEnvio = document.createElement('canvas');
-    cEnvio.width = 640;
-    cEnvio.height = 480;
-    const ctxEnv = cEnvio.getContext('2d');
-
-    while (true) {
-      let esperaMs = 900;
-      try {
-        const visAbierto = document.getElementById('vision-modal-overlay').classList.contains('open');
-        const ahorroActivo = !!(estadoActual.camara_vision && estadoActual.camara_vision.presencia_ahorro);
-
-        // Si el usuario activó WebRTC desde el navegador, enviar frames al backend para IA/Telegram
-        if (streamWebRtc) {
-          const vid = document.getElementById('cam-webrtc-video');
-          if (vid && vid.readyState >= 2) {
-            procesarMovimientoCuadro(vid);
-            ctxEnv.drawImage(vid, 0, 0, 640, 480);
-            const dataUrl = cEnvio.toDataURL('image/jpeg', 0.76);
-            await ejecutarAccionSuite('cam_browser_frame', {image: dataUrl});
-            const pillL = document.getElementById('vis-live-pill');
-            if (pillL) { pillL.className = 'net-tag ok'; pillL.textContent = '● EN VIVO (NAVEGADOR)'; }
-          }
-          esperaMs = visAbierto ? 450 : 2000;
-        } else if (visAbierto || ahorroActivo) {
-          const resp = await fetch('/api/cam/frame.jpg?t=' + Date.now(), { cache: 'no-store' });
-          const imgEl = document.getElementById('cam-live-img');
-          const guideEl = document.getElementById('cam-empty-guide');
-          const pillL = document.getElementById('vis-live-pill');
-
-          if (resp.status === 200) {
-            const blob = await resp.blob();
-            const nuevoUrl = URL.createObjectURL(blob);
-            await new Promise((resolve) => {
-              imgEl.onload = () => {
-                procesarMovimientoCuadro(imgEl);
-                resolve();
-              };
-              imgEl.onerror = () => resolve();
-              imgEl.src = nuevoUrl;
-            });
-            if (ultimoBlobCamUrl) URL.revokeObjectURL(ultimoBlobCamUrl);
-            ultimoBlobCamUrl = nuevoUrl;
-            if (visAbierto) {
-              imgEl.style.display = 'block';
-              guideEl.style.display = 'none';
-              if (pillL) { pillL.className = 'net-tag ok'; pillL.textContent = '● EN VIVO (UVC USB)'; }
-            }
-            esperaMs = visAbierto ? 260 : 2200;
-          } else {
-            if (visAbierto) {
-              imgEl.style.display = 'none';
-              guideEl.style.display = 'block';
-              if (pillL) { pillL.className = 'net-tag warn'; pillL.textContent = '● CONECTA PIXEL / CAM'; }
-            }
-            esperaMs = visAbierto ? 1200 : 3000;
-          }
-        }
-
-        // Control de Protector de Reposo Inteligente HDMI
-        if (ahorroActivo) {
-          const ahora = new Date();
-          document.getElementById('sleep-clock').textContent =
-            String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
-          if (estadoActual.estado_voz && estadoActual.estado_voz !== 'ESCUCHANDO') {
-            ultimoMovimientoTs = Date.now();
-          }
-          const alertaActiva = !!(estadoActual.centinela && estadoActual.centinela.alerta_roja);
-          if (!alertaActiva && !visAbierto && (Date.now() - ultimoMovimientoTs > 45000)) {
-            document.getElementById('smart-sleep-overlay').classList.add('active');
-          }
-        } else {
-          document.getElementById('smart-sleep-overlay').classList.remove('active');
-        }
-      } catch (e) {
-        esperaMs = 1500;
-      }
-      await new Promise(r => setTimeout(r, esperaMs));
-    }
   }
 
   let ultimoAlertaIdCerrada = 0;
@@ -8156,59 +6452,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       document.getElementById('sp-gauge-arc').style.strokeDashoffset = String(173 - (ratio * 173));
     }
 
-    // 3. Telegram Bot
-    if (d.telegram) {
-      const tg = d.telegram;
-      document.getElementById('su-tg-pill').textContent = tg.configurado
-        ? ('✅ Activo (' + (tg.nombre_chat || tg.chat_id) + ')')
-        : '⚠️ Sin configurar';
-      const inpTok = document.getElementById('inp-tg-token');
-      if (inpTok && document.activeElement !== inpTok) {
-        inpTok.placeholder = tg.token_mask
-          ? ('Token guardado: ' + tg.token_mask + ' (pega otro si deseas cambiarlo)')
-          : 'Pega aquí el Token de @BotFather (ej. 7123456:AAH...)';
-      }
-      const inpCid = document.getElementById('inp-tg-chatid');
-      if (inpCid && document.activeElement !== inpCid && !inpCid.dataset.edited && tg.chat_id) {
-        inpCid.value = tg.chat_id;
-      }
-      if (tg.estado_msg) {
-        document.getElementById('tg-status-lbl').textContent = tg.estado_msg + ' · ' + (tg.ultimo_envio || '');
-      }
-    }
-
-    // 4. Visión IA (Pixel 9 Pro XL / UVC)
-    if (d.camara_vision) {
-      const cv = d.camara_vision;
-      if (cv.abrir_modal_ts && cv.abrir_modal_ts > ultVisionModalTs) {
-        if (ultVisionModalTs !== 0 || (Date.now() / 1000 - cv.abrir_modal_ts) < 5) {
-          abrirModalVision();
-        }
-        ultVisionModalTs = cv.abrir_modal_ts;
-      }
-      document.getElementById('vis-cam-name').textContent = cv.nombre_camara || 'Sin cámara';
-      document.getElementById('vis-cam-engine').textContent = cv.motor || '--';
-      const btnPres = document.getElementById('btn-vis-presence');
-      btnPres.textContent = cv.presencia_ahorro ? '🌙 Ahorro Presencia: ON' : '🌙 Ahorro Presencia: OFF';
-      btnPres.className = cv.presencia_ahorro ? 'net-btn primary' : 'net-btn';
-
-      const stAi = document.getElementById('vis-ai-status');
-      const btnAn = document.getElementById('btn-vis-analyze-now');
-      if (cv.analizando_ia) {
-        stAi.className = 'net-tag warn';
-        stAi.textContent = '⏳ ANALIZANDO CON IA...';
-        btnAn.textContent = '⏳ Analizando...';
-      } else {
-        stAi.className = 'net-tag ok';
-        stAi.textContent = '● LISTO';
-        btnAn.textContent = '⚡ Analizar Imagen con IA Ahora';
-        if (cv.ultimo_analisis) {
-          document.getElementById('vis-ai-output').textContent = cv.ultimo_analisis;
-        }
-      }
-    }
-
-    // 5. Smart Home LAN
+    // 3. Smart Home LAN
     if (d.smarthome) {
       const sh = d.smarthome;
       if (sh.abrir_modal_ts && sh.abrir_modal_ts > ultSmartHomeModalTs) {
@@ -8279,8 +6523,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     }
   }
 
-  bucleCamaraYPresencia();
-
   // Monitoreo continuo de telemetría Edge AI y Tráfico de Red
 
   setInterval(actualizarEstado, 1000);
@@ -8309,7 +6551,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
             datos = dict(ESTADO_PANTALLA)
             datos["boot_id"] = _BOOT_ID_SERVIDOR
             datos["hora"] = datetime.datetime.now().strftime("%H:%M:%S")
-            datos["temperatura"] = float(ultima_temperatura_leida)
             datos["cancion"] = ultima_cancion_mostrada
             cuerpo = json.dumps(datos, ensure_ascii=False).encode("utf-8")
             self.send_response(200)
@@ -8317,21 +6558,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(cuerpo)
-            return
-
-        if self.path.startswith("/api/cam/frame.jpg"):
-            jpg = obtener_frame_camara_jpeg()
-            if jpg:
-                self.send_response(200)
-                self.send_header("Content-Type", "image/jpeg")
-                self.send_header("Content-Length", str(len(jpg)))
-                self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
-                self.end_headers()
-                self.wfile.write(jpg)
-            else:
-                self.send_response(204)
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
             return
 
         cuerpo = HTML_PANTALLA_GRANDE.replace("__AVATAR_B64__", AVATAR_ROBOT_B64).encode("utf-8")
@@ -8342,7 +6568,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path.startswith("/api/suite/action"):
-            global _ultimo_saludo_presencia_ts
             resp_obj = {"ok": True}
             try:
                 largo = int(self.headers.get("Content-Length", "0"))
@@ -8363,72 +6588,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
                     )
                 elif accion == "dismiss_sentinel":
                     silenciar_alerta_centinela()
-                elif accion == "tg_autodetect":
-                    resp_obj = autodetectar_chat_telegram(payload.get("token", ""))
-                elif accion == "tg_save":
-                    ok_g = guardar_config_telegram(payload.get("token", ""), payload.get("chat_id", ""))
-                    resp_obj = {"ok": ok_g, "msg": ESTADO_PANTALLA["telegram"]["estado_msg"]}
-                elif accion == "tg_test_msg":
-                    if not ESTADO_PANTALLA["telegram"]["configurado"]:
-                        ESTADO_PANTALLA["telegram"]["estado_msg"] = "⚠️ Vincula primero tu Token y Chat ID."
-                        resp_obj = {"ok": False, "msg": ESTADO_PANTALLA["telegram"]["estado_msg"]}
-                    else:
-                        ESTADO_PANTALLA["telegram"]["estado_msg"] = "⏳ Enviando reporte a tu Telegram..."
-                        def _enviar_rep_bg():
-                            ea = ESTADO_PANTALLA["edge_ai"]
-                            rt = ESTADO_PANTALLA["red_trafico"]
-                            sp = ESTADO_PANTALLA["speedtest"]
-                            html_rep = (
-                                f"🤖 <b>REPORTE EN VIVO • ANDROBOT UNO Q</b>\n\n"
-                                f"• <b>Temp. CPU:</b> {ea['temp_cpu']} °C ({ea['estado']} · Salud {ea['salud_pct']}%)\n"
-                                f"• <b>RAM / CPU:</b> {ea['ram_pct']}% RAM · {ea['cpu_pct']}% CPU\n"
-                                f"• <b>Tráfico LAN:</b> ⬇ {rt['rx_str']} | ⬆ {rt['tx_str']}\n"
-                                f"• <b>Dispositivos Activos:</b> {rt['num_dispositivos']} equipos (Ping {rt['ping_ms']} ms)\n"
-                                f"• <b>Último Speedtest:</b> ⬇ {sp['descarga_mbps']} Mbps | ⬆ {sp['subida_mbps']} Mbps"
-                            )
-                            enviar_mensaje_telegram(html_rep)
-                        threading.Thread(target=_enviar_rep_bg, daemon=True).start()
-                elif accion == "tg_test_photo":
-                    if not ESTADO_PANTALLA["telegram"]["configurado"]:
-                        ESTADO_PANTALLA["telegram"]["estado_msg"] = "⚠️ Vincula primero tu Token y Chat ID de Telegram."
-                        resp_obj = {"ok": False, "msg": ESTADO_PANTALLA["telegram"]["estado_msg"]}
-                    else:
-                        ESTADO_PANTALLA["telegram"]["estado_msg"] = "⏳ Capturando imagen de cámara y enviando..."
-                        def _enviar_foto_bg():
-                            jpg_f = obtener_frame_camara_jpeg(forzar_fresco=True)
-                            if jpg_f:
-                                enviar_foto_telegram(
-                                    jpg_f,
-                                    f"📸 <b>Captura Óptica Androbot UNO Q</b>\n📷 {ESTADO_PANTALLA['camara_vision']['nombre_camara']}",
-                                )
-                            else:
-                                ESTADO_PANTALLA["telegram"]["estado_msg"] = "⚠️ Conecta tu Pixel 9 Pro XL (modo Cámara Web USB) para enviar fotos."
-                        threading.Thread(target=_enviar_foto_bg, daemon=True).start()
-                elif accion == "cam_detect":
-                    dev_c, nom_c = detectar_camaras_uvc()
-                    resp_obj = {"ok": bool(dev_c), "dispositivo": dev_c or "", "nombre": nom_c or ""}
-                elif accion == "cam_analyze":
-                    preg = str(payload.get("prompt", "")).strip() or "Describe en español qué estás viendo frente a la cámara."
-                    threading.Thread(target=analizar_camara_con_ia, args=(preg,), daemon=True).start()
-                elif accion == "cam_toggle_presence":
-                    nuevo_p = not bool(ESTADO_PANTALLA["camara_vision"].get("presencia_ahorro", False))
-                    ESTADO_PANTALLA["camara_vision"]["presencia_ahorro"] = nuevo_p
-                    _CONFIG_SUITE["presencia_ahorro"] = nuevo_p
-                    guardar_config_suite()
-                    resp_obj["presencia_ahorro"] = nuevo_p
-                elif accion == "cam_browser_frame":
-                    resp_obj["ok"] = registrar_frame_navegador_base64(payload.get("image", ""))
-                elif accion == "cam_wake_greet":
-                    ahora_w = time.time()
-                    if (ahora_w - _ultimo_saludo_presencia_ts) > 90.0:
-                        _ultimo_saludo_presencia_ts = ahora_w
-                        ESTADO_PANTALLA["ultima_respuesta"] = "👋 Presencia detectada frente a cámara. Pantalla reactivada."
-                        if ESTADO_PANTALLA.get("estado_voz") == "ESCUCHANDO":
-                            threading.Thread(
-                                target=hablar_voz,
-                                args=("Hola de nuevo, detecté tu presencia. Estoy lista para ayudarte.",),
-                                daemon=True,
-                            ).start()
                 elif accion == "sh_scan":
                     threading.Thread(target=descubrir_equipos_smarthome, daemon=True).start()
                 elif accion == "sh_exec":
@@ -8633,23 +6792,20 @@ def iniciar_pantalla_grande_hdmi(abrir_navegador=True):
             time.sleep(300)
     threading.Thread(target=_loop_actualizar_clima, daemon=True).start()
 
-    def _loop_vigilancia_camara_y_suite():
-        try:
-            detectar_camaras_uvc()
-        except Exception:
-            pass
+    def _loop_musica_spotify():
+        global ultima_cancion_mostrada
         while True:
-            time.sleep(20.0)
             try:
-                # Liberar hardware de cámara USB / Pixel automáticamente tras 8s sin uso para 0% consumo CPU
-                if (_sesion_v4l2 is not None or _sesion_cv2 is not None) and (time.time() - _ultimo_pedido_camara_ts) > 8.0:
-                    _cerrar_sesiones_camara_activas()
-                # En Linux (Arduino UNO Q) autodetectar en caliente al conectar el Pixel 9 Pro XL por USB
-                if ES_LINUX and _sesion_v4l2 is None:
-                    detectar_camaras_uvc()
+                cancion_actual = obtener_cancion_spotify()
+                if cancion_actual:
+                    if cancion_actual != ultima_cancion_mostrada:
+                        ultima_cancion_mostrada = cancion_actual
+                elif ultima_cancion_mostrada:
+                    ultima_cancion_mostrada = ""
             except Exception:
                 pass
-    threading.Thread(target=_loop_vigilancia_camara_y_suite, daemon=True).start()
+            time.sleep(2.5)
+    threading.Thread(target=_loop_musica_spotify, daemon=True).start()
 
     """Levanta el Dashboard visual para la Pantalla Grande HDMI (puerto 5001) y lo abre en pantalla."""
     url_local = f"http://127.0.0.1:{PUERTO_PANTALLA_WEB}"
@@ -8721,7 +6877,7 @@ def iniciar_pantalla_grande_hdmi(abrir_navegador=True):
 _candado_instancia_unica = None
 
 def main():
-    global PUERTO, mostrar_datos, leyendo_serial, _candado_instancia_unica
+    global _candado_instancia_unica
 
     # Evitar procesos duplicados (p. ej. systemd + autostart de escritorio corriendo al mismo tiempo en Arduino UNO Q)
     if ES_LINUX:
@@ -8735,30 +6891,24 @@ def main():
 
     mostrar_banner()
     iniciar_pantalla_grande_hdmi(abrir_navegador=True)
-    conectar_serial(usar_cli=False)
     mostrar_menu()
-
-    hilo = threading.Thread(target=hilo_lectura_serial, daemon=True)
-    hilo.start()
 
     historial_actual = [
         {
             "role": "system",
             "content": (
-                "Eres Androbot AI Agent, un asistente autónomo inteligente tipo Alexa corriendo nativamente dentro de un Arduino UNO Q "
-                "conectado por Hub USB-C a pantalla grande HDMI, micrófono, bocina y cámara UVC (como Google Pixel 9 Pro XL). "
+                "Eres Androbot AI Agent, un asistente autónomo inteligente tipo Alexa corriendo en Arduino UNO Q "
+                "(o PC Windows/Linux) con pantalla grande HDMI, micrófono y bocina. "
                 "Cuentas con telemetría Edge AI (TinyML), Gestor de Tráfico y Speedtest Real en Mbps, Modo Centinela de Ciberseguridad, "
-                "Alertas Remotas a Telegram, Visión Artificial Multimodal y Control Domótico Smart Home LAN. "
+                "Control Domótico Smart Home LAN, Spotify, clima, temporizadores y traducción multilingüe. "
                 "REGLA 1 (ASISTENTE VIRTUAL POR DEFECTO): Responde SIEMPRE hablando en lenguaje natural, amable, conciso e inteligente "
                 "(máximo 2 oraciones breves en español), ya que tu respuesta se leerá en voz alta por el altavoz. "
-                "REGLA 2 (PROHIBIDO GENERAR CÓDIGO A MENOS QUE SEA EXPLÍCITO): JAMÁS respondas con código de C++ o Arduino "
-                "(nada de #include, void setup, void loop) a menos que el usuario te pida EXPLÍCITAMENTE 'escribe el código en C++', "
-                "'dame el sketch de Arduino' o 'programa el código'. Si te piden temporizadores, alarmas, clima, música o tareas del día, "
-                "responde como un asistente virtual normal de voz, nunca con código de programación. "
-                "REGLA 3 (TRADUCCIONES Y MULTI-IDIOMA EN ARDUINO UNO Q): Cuando el usuario te pida traducir a japonés, inglés o cualquier otro idioma, "
+                "REGLA 2 (RESPUESTAS DIRECTAS SIN CÓDIGO LARGO): No devuelvas bloques de código fuente a menos que te lo pidan explícitamente; "
+                "prioriza explicaciones claras para ser leídas por voz. "
+                "REGLA 3 (TRADUCCIONES Y MULTI-IDIOMA): Cuando el usuario te pida traducir a japonés, inglés o cualquier otro idioma, "
                 "responde de forma clara: primero una breve frase en español con la pronunciación fonética en letras latinas (ej. rōmaji como 'Konnichiwa'), "
                 "seguida de los caracteres originales entre paréntesis (ej. 'En japonés se dice Konnichiwa (こんにちは)'). "
-                "Esto permite que la bocina USB del Arduino UNO Q y el sintetizador de voz puedan pronunciar tanto la fonética latina como los caracteres nativos."
+                "Esto permite que el sintetizador de voz pronuncie tanto la explicación en español como la frase en su idioma nativo."
             )
         }
     ]
@@ -8771,7 +6921,6 @@ def main():
     if modo_voz_continuo:
         print("\n 🎙️ [MODO AUTÓNOMO MANOS LIBRES ACTIVO]: Escuchando micrófono continuamente sin necesidad de teclado.")
         print("    (Habla en cualquier momento. Di 'modo texto' o presiona Ctrl+C si deseas usar el teclado).\n")
-        enviar_comando_serial_instantaneo("MSG:Androbot Autonomo Listo", "📟 Actualizando estado autónomo en LCD...")
         hablar_voz("Androbot autónomo activado. Estoy escuchando.", esperar=True)
     else:
         print("\n 💡 Di 'modo alexa' o 'v' para hablarle con la voz, o escribe cualquier orden:\n")
@@ -8834,131 +6983,31 @@ def main():
             if cmd in ["salir", "apagar agente", "terminar programa", "adios", "adiós"]:
                 hablar_voz("Hasta luego. Que tengas buen día.", esperar=True)
                 print("\n 🔌 Apagando Androbot AI Agent...")
-                leyendo_serial = False
-                with serial_lock:
-                    if ser and ser.is_open:
-                        ser.close()
                 break
 
             elif cmd == "menu":
                 mostrar_menu()
                 continue
 
-            elif cmd == "silencio":
-                mostrar_datos = False
-                print(" 🔇 Agente: Modo silencio activado. Datos del puerto serial ocultos.")
-                continue
-
-            elif cmd in ["ver datos", "mostrar datos"]:
-                mostrar_datos = True
-                print(" 🔊 Agente: Modo visualización activado. Volviendo a mostrar datos del Arduino.")
-                continue
-
-            elif cmd == "ver historial":
-                print("\n 📜 Historial reciente del Arduino:")
-                if not buffer_serial:
-                    print("   (Aún no se han recibido datos del puerto serial)")
-                else:
-                    for item in buffer_serial:
-                        print(f"   {item}")
-                print()
-                continue
-
-            elif cmd in ["detectar", "reconectar", "detectar puerto", "conectar"]:
-                print(" 🔍 Buscando Arduino UNO Q...")
-                conectar_serial(silencioso=False)
-                continue
-
-            elif cmd in ["modo control", "instalar control", "control instantaneo", "control instantáneo"]:
-                print(" ⚡ Instalando firmware completo (LCD Scroll + Temperatura + LEDs) en el Arduino UNO Q...")
-                hablar_voz("Instalando firmware de control instantáneo", esperar=modo_voz_continuo)
-                compilar_y_subir(FIRMWARE_CONTROL_INSTANTANEO, es_firmware_base=True)
-                continue
-
-            elif cmd in ["subir", "cargar", "reintentar"]:
-                ruta_ino = os.path.join(CARPETA_PROYECTO, ARCHIVO_INO)
-                if os.path.isfile(ruta_ino):
-                    with open(ruta_ino, "r", encoding="utf-8") as f:
-                        codigo_guardado = f.read()
-                    compilar_y_subir(codigo_guardado, historial_actual=historial_actual)
-                else:
-                    print(" ⚠️ Aún no hay ningún código generado para subir.")
-                continue
-
-            elif "cambia al puerto" in cmd or "cambiar al puerto" in cmd:
-                match = re.search(r"(com\d+|/dev/tty\w+)", cmd, flags=re.IGNORECASE)
-                if match:
-                    PUERTO = match.group(1).upper() if ES_WINDOWS else match.group(1)
-                    print(f" 🔄 Cambiando al puerto {PUERTO}...")
-                    conectar_serial(silencioso=False)
-                else:
-                    print(" ⚠️ Especifica el puerto (ejemplo: 'Cambia al puerto COM5' o '/dev/ttyACM0')")
-                continue
-
-            # 🎵 1. VERIFICAR SI ES COMANDO DE SPOTIFY / MÚSICA EN BOCINA / ABRIR APPS DE PC
+            # 🎵 1. VERIFICAR SI ES COMANDO LOCAL (EDGE AI, RED, CENTINELA, SMART HOME, SPOTIFY, CLIMA, HORA, APPS)
             if ejecutar_accion_pc_y_musica(entrada_trabajo):
-                continue
-
-            # ⚡ 2. VERIFICAR SI ES UN COMANDO ESPECIAL INSTANTÁNEO (LCD, TEMPERATURA O LEDS)
-            accion_instantanea = traducir_comando_especial_led(entrada_trabajo)
-            if accion_instantanea is not None:
-                codigo_serial, msg_feedback, voz_msg = accion_instantanea
-                if voz_msg:
-                    hablar_voz(voz_msg, esperar=modo_voz_continuo)
-                enviar_comando_serial_instantaneo(codigo_serial, msg_feedback)
                 continue
 
             ESTADO_PANTALLA["estado_voz"] = "PROCESANDO"
             print(" ⏳ Procesando con IA...")
-            modo = determinar_modo(entrada_trabajo)
 
             # Podar historial para mantener solo los turnos recientes
             historial_actual = podar_historial(historial_actual, max_turnos=3)
             mensajes_para_ia = list(historial_actual)
             prompt_usuario = entrada_trabajo
-
-            if modo == "CODIGO":
-                contexto_codigo = ""
-                ruta_ino = os.path.join(CARPETA_PROYECTO, ARCHIVO_INO)
-                if os.path.isfile(ruta_ino):
-                    try:
-                        with open(ruta_ino, "r", encoding="utf-8") as f:
-                            cod_prev = f.read().strip()
-                        if cod_prev:
-                            contexto_codigo = f"[Código actual en el Arduino:\n{cod_prev}\n]\n"
-                    except Exception:
-                        pass
-                instruccion_codigo = (
-                    f"{contexto_codigo}{prompt_usuario}\n"
-                    "(Recuerda: Devuelve SOLO el código C++ de Arduino completo "
-                    "compatible con Arduino UNO Q con void setup() y void loop(), sin texto adicional)."
-                )
-                mensajes_para_ia.append({"role": "user", "content": instruccion_codigo})
-                historial_actual.append({"role": "user", "content": prompt_usuario})
-            else:
-                mensajes_para_ia.append({"role": "user", "content": prompt_usuario})
-                historial_actual.append({"role": "user", "content": prompt_usuario})
+            mensajes_para_ia.append({"role": "user", "content": prompt_usuario})
+            historial_actual.append({"role": "user", "content": prompt_usuario})
 
             try:
-                resp_cruda = llamar_ia(mensajes_para_ia, max_tokens=700 if modo == "CODIGO" else 480)
-                if modo == "CODIGO":
-                    historial_actual.append({"role": "assistant", "content": "Código C++ generado y compilado."})
-                else:
-                    historial_actual.append({"role": "assistant", "content": resp_cruda})
-
-                resp_limpia = procesar_respuesta_ia(resp_cruda, modo)
-
-                if es_codigo_arduino(resp_limpia) and modo == "CODIGO":
-                    print(" ✅ Código personalizado generado. Iniciando compilación y subida...")
-                    hablar_voz("Generando y subiendo el nuevo código al Arduino", esperar=modo_voz_continuo)
-                    compilar_y_subir(resp_limpia, historial_actual=historial_actual, es_firmware_base=False)
-                else:
-                    print(f"\n 🤖 Agente: {resp_limpia}\n")
-                    lineas_resp = [l.strip() for l in resp_limpia.split("\n") if l.strip()]
-                    if lineas_resp:
-                        resumen_lcd = quitar_acentos_basicos(lineas_resp[0][:40])
-                        enviar_comando_serial_instantaneo(f"MSG:{resumen_lcd}", "📟 Mostrando respuesta en LCD...")
-                    hablar_voz(resp_limpia, esperar=modo_voz_continuo)
+                resp_cruda = llamar_ia(mensajes_para_ia, max_tokens=480)
+                historial_actual.append({"role": "assistant", "content": resp_cruda})
+                print(f"\n 🤖 Agente: {resp_cruda}\n")
+                hablar_voz(resp_cruda, esperar=modo_voz_continuo)
 
             except Exception as e:
                 print(f" ❌ Error de IA: {e}")
@@ -8969,10 +7018,6 @@ def main():
                 print("\n ⌨️ [Ctrl+C]: Modo voz autónomo pausado. Pasando a modo teclado (presiona Ctrl+C de nuevo para salir).")
                 continue
             print("\n 🔌 Apagando Androbot AI Agent...")
-            leyendo_serial = False
-            with serial_lock:
-                if ser and ser.is_open:
-                    ser.close()
             break
 
 if __name__ == "__main__":
