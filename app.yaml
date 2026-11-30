@@ -1,4 +1,4 @@
 name: Androbot AI Suite UNO Q
-description: "Asistente Autónomo de Voz Manos Libres Multilingüe, Radar LAN, Speedtest, Domótica Smart Home LAN y Spotify en Pantalla Grande para Arduino UNO Q"
+description: "Asistente Autónomo de Voz Multilingüe, Telemetría Arduino UNO Q, Radar LAN, Speedtest, Domótica Smart Home LAN y Spotify en Pantalla Grande"
 ports: [5001]
 bricks: []

@@ -1,5 +1,5 @@
 # 🤖 ANDROBOT AI SUITE — ARDUINO UNO Q
-### Autonomous Multilingual Voice Assistant, LAN Radar & Speedtest, Zero-Cloud Local Domotics & HDMI Touch Dashboard
+### Autonomous Multilingual Voice Assistant, Arduino Hardware Telemetry, LAN Radar & Speedtest, Zero-Cloud Domotics & HDMI Dashboard
 
 <div align="center">
 
@@ -19,7 +19,7 @@
 
 | Tipo de Documento | Archivo | Audiencia | Contenido Principal |
 | :--- | :--- | :--- | :--- |
-| **🌐 Guía Web Interactiva** | [**`docs/index.html`**](docs/index.html) | Estudiantes & Taller | Guía ejecutable con descargas directas, generador `.env`, filtro OS y checklist de 5 pruebas. |
+| **🌐 Guía Web Interactiva** | [**`docs/index.html`**](docs/index.html) | Estudiantes & Taller | Guía ejecutable con descargas directas, generador `.env`, filtro OS y checklist de 6 pruebas. |
 | **🧭 Manual de Replicación** | [**`MANUAL_REPLICACION_ANDROBOT_AI_SUITE.md`**](MANUAL_REPLICACION_ANDROBOT_AI_SUITE.md) | Replicadores & Guías | Paso a paso completo para clonar, configurar y validar el sistema en Arduino UNO Q o PC. |
 | **🛠️ Documentación Técnica** | [**`DOCUMENTACION_TECNICA.md`**](DOCUMENTACION_TECNICA.md) | Desarrolladores & Arquitectos | Arquitectura interna, código fuente, sockets LAN, esquemas JSON, `systemd` y análisis Big-O. |
 | **📋 Documentación Funcional** | [**`DOCUMENTACION_FUNCIONAL.md`**](DOCUMENTACION_FUNCIONAL.md) | Evaluadores & Clientes | Requisitos (RF/RNF), reglas de negocio, matriz de trazabilidad y Casos de Uso. |
@@ -32,7 +32,8 @@
 
 **Androbot AI Suite** is an **Autonomous Multilingual Voice Assistant, LAN Monitor & Local Domotics Station** engineered for the **Arduino UNO Q (Debian 12 ARM64)** as well as **Windows 10/11 and Linux PCs**:
 
-* **🎙️ Hands-Free Multilingual Voice Engine:** Hardware-efficient 16 kHz linear PCM Voice Activity Detection (VAD), ultra-fast Groq Whisper Large v3 Turbo speech-to-text, Groq LLM reasoning (`qwen/qwen3.8-27b` / `gpt-oss` with API key failover), and cascading multi-language TTS (`SAPI` / `edge-tts` / Google TTS / `espeak-ng` offline).
+* **🎙️ Hands-Free Multilingual Voice Engine:** Hardware-efficient 16 kHz linear PCM Voice Activity Detection (VAD), ultra-fast Groq Whisper Large v3 Turbo speech-to-text, Groq LLM reasoning (`qwen/qwen3.8-27b` / `gpt-oss` with API key failover), and cascading multi-language TTS (`edge-tts` / Google TTS / offline `System.Speech` & `espeak-ng`).
+* **📊 Real-Time Arduino UNO Q Hardware Telemetry:** Continuous CPU temperature, thermal gradient ($\Delta T/\text{min}$), CPU load, clock MHz, RAM, storage (ROM/eMMC), operational health index (`OPTIMO` / `PRE-FALLA` / `CRITICO`), and a safe 15-second stress test.
 * **📡 Real-Time LAN Radar, Traffic Monitor & Speedtest:** Live RX/TX throughput graphs (`/proc/net/dev` + `psutil`), local ARP device discovery with IEEE OUI vendor identification, on-demand host ping, and multi-threaded Cloudflare Edge Speedtest with animated SVG gauge.
 * **🏠 Zero-Cloud Local Domotics & Spotify Control:** Direct LAN control over Smart TVs (Google Cast v2, Roku ECP, Samsung/LG), TP-Link Kasa plugs, Wake-on-LAN PCs, custom HTTP IoT webhooks, and Spotify desktop/web playback (D-Bus MPRIS + X11 / Windows multimedia).
 * **🖥️ Interactive HDMI Dashboard (`:5001`):** Zero-framework Vanilla JS + HTML5 Canvas 60 FPS dark interface with real-time network charts, weather (`wttr.in`), current time, digital timers, and voice/text input.
@@ -53,6 +54,7 @@ graph TB
     subgraph CORE_APP["🧠 Cognitive Layer (agente_androbot.py — Debian ARM64 / Windows)"]
         HTTP["Multithreaded HTTP Server (:5001) + Vanilla JS UI"]
         VOICE["VAD (16kHz PCM) + Whisper STT + Groq LLM + Multilingual TTS"]
+        TELEM["Arduino UNO Q Telemetry (CPU Temp, Load, MHz, RAM, ROM & 15s Stress Test)"]
         NET_RADAR["Traffic Monitor + LAN /24 Radar + Cloudflare Speedtest"]
         SMART["Zero-Cloud LAN Domotics (Google Cast v2 / Roku / Samsung / LG / Kasa / WoL)"]
         MEDIA["Spotify Controller (D-Bus MPRIS + X11 / Windows) + Weather + Timers"]
@@ -60,6 +62,7 @@ graph TB
 
     MIC --> VOICE --> SPK
     VOICE <--> HTTP
+    TELEM --> HTTP
     LAN <--> NET_RADAR --> HTTP
     LAN <--> SMART --> HTTP
     MEDIA --> HTTP
@@ -73,6 +76,7 @@ graph TB
 | Subsystem | Core Technology | Engineering Advantage |
 | :--- | :--- | :--- |
 | **🎙️ Hands-Free Voice** | Linear PCM VAD + Whisper Large v3 Turbo + Multilingual TTS | Automatic silence detection with cascading neural/offline synthesis |
+| **📊 Arduino Telemetry** | `/sys/class/thermal`, `/proc/stat`, `/proc/meminfo`, `shutil` (`psutil` fallback) | Live SoC temp, CPU %, MHz, RAM, ROM/eMMC, health index & 15 s stress test |
 | **📊 Traffic Monitor** | `/proc/net/dev` + `psutil` + HTML5 Canvas | Live RX/TX Mbps, peak rates, packet rate, and active TCP connections |
 | **📡 LAN Radar** | `/proc/net/arp` + IEEE OUI vendor lookup | Instant local device mapping and on-demand latency ping |
 | **🚀 Multi-Thread Speedtest** | Direct Cloudflare Edge CDN sockets (`stdlib`) | Live download/upload Mbps & jitter gauge without external CLI tools |

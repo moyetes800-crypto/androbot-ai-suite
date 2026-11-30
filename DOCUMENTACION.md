@@ -1,5 +1,5 @@
 # 🤖 ANDROBOT AI SUITE — DOSSIER DE INGENIERÍA Y ARQUITECTURA
-## Asistente Autónomo Multilingüe, Monitor de Red LAN, Speedtest, Domótica Local sin Nube y Dashboard HDMI
+## Asistente Autónomo Multilingüe, Telemetría Arduino UNO Q, Monitor de Red LAN, Speedtest, Domótica Local y Dashboard HDMI
 
 ---
 
@@ -36,7 +36,8 @@
 Los asistentes virtuales comerciales (Amazon Alexa, Google Home) dependen completamente de servicios cerrados en la nube y carecen de control directo sobre dispositivos LAN heterogéneos o monitoreo de tráfico local.
 
 **Androbot AI Suite** resuelve estas carencias integrando en un orquestador Python autónomo (`agente_androbot.py`) sobre **Arduino UNO Q (Debian ARM64)** o **PC Windows/Linux**:
-* **Asistente de Voz Manos Libres Multilingüe:** VAD PCM 16 kHz, Groq Whisper Large v3 Turbo, Groq LLM (`qwen/qwen3.8-27b` / `gpt-oss`) y síntesis multilingüe en cascada (`SAPI` / `edge-tts` / Google TTS / `espeak-ng`).
+* **Asistente de Voz Manos Libres Multilingüe:** VAD PCM 16 kHz, Groq Whisper Large v3 Turbo, Groq LLM (`qwen/qwen3.8-27b` / `gpt-oss`) y síntesis multilingüe en cascada (`edge-tts` / Google TTS / offline `System.Speech` & `espeak-ng`).
+* **Telemetría de Hardware del Arduino UNO Q:** Lectura en tiempo real de temperatura del SoC/CPU, gradiente térmico $\Delta T/\text{min}$, carga CPU, frecuencia MHz, memoria RAM, almacenamiento ROM/eMMC, estado de salud operativa y prueba de estrés segura de 15 s.
 * **Monitor de Tráfico, Radar LAN y Speedtest Real:** Lectura continua de contadores RX/TX (`/proc/net/dev` + `psutil`), identificación de fabricantes en red local (IEEE OUI), ping bajo demanda y medición real en Mbps contra Cloudflare Edge.
 * **Domótica LAN sin Nube + Spotify + Dashboard HDMI (`:5001`):** Control directo de Smart TVs, enchufes Kasa, Wake-on-LAN, Webhooks IoT, Spotify, clima, hora y temporizadores en una interfaz web ligera sin frameworks.
 
@@ -142,7 +143,7 @@ graph TB
 
 ## 7. CATÁLOGO DE COMANDOS DE VOZ
 
-* **Utilidades:** *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"*, *"Cancela el temporizador"*.
+* **Telemetría y Utilidades:** *"Diagnóstico del sistema"*, *"Parámetros del Arduino"*, *"Inicia prueba de estrés"*, *"Detener prueba"*, *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"*.
 * **Red LAN y Speedtest:** *"¿Quién está en mi red?"*, *"Estado de la red"*, *"Haz una prueba de velocidad"*, *"Volver a Androbot"*.
 * **Domótica y Spotify:** *"Smart home"*, *"Prende la tele"*, *"Abre YouTube en la tele"*, *"Reproduce Lamento Boliviano"*, *"Pausa la música"*, *"Siguiente canción"*, *"Sube el volumen"*.
 * **IA e Idiomas:** *"¿Cómo se dice buenos días en japonés?"*, *"Traduce al inglés..."*, cualquier pregunta general.

@@ -17,5 +17,5 @@ sounddevice>=0.4.6
 # Síntesis de Voz Neural Multilingüe (español, inglés, japonés, coreano, ruso...)
 edge-tts>=6.1.12
 
-# Contadores de Tráfico de Red solo fuera de Linux (Linux lee /proc/net/dev directo)
+# Telemetría CPU/RAM y contadores de red fuera de Linux (Linux lee /proc y /sys directo)
 psutil>=5.9.0; sys_platform != "linux"

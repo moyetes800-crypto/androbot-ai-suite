@@ -29,9 +29,10 @@ Los asistentes comerciales convencionales (Amazon Alexa, Google Home) dependen c
 
 **Androbot AI Suite** resuelve estas limitaciones actuando como una **estación autónoma local** que integra:
 1. Interacción natural por voz manos libres y síntesis auditiva multilingüe en tiempo real.
-2. Monitor de tráfico en tiempo real, Radar LAN con identificación de fabricantes (OUI) y Speedtest real contra Cloudflare Edge.
-3. Domótica local sin nubes propietarias (Smart TVs, Kasa, Wake-on-LAN y Webhooks IoT).
-4. Control multimedia inteligente para Spotify, clima en tiempo real, hora actual, temporizadores y Dashboard HDMI (`:5001`).
+2. Telemetría en tiempo real de los parámetros de hardware del Arduino UNO Q (temperatura CPU, carga, reloj MHz, RAM, ROM/eMMC y prueba de estrés de 15 s).
+3. Monitor de tráfico en tiempo real, Radar LAN con identificación de fabricantes (OUI) y Speedtest real contra Cloudflare Edge.
+4. Domótica local sin nubes propietarias (Smart TVs, Kasa, Wake-on-LAN y Webhooks IoT).
+5. Control multimedia inteligente para Spotify, clima en tiempo real, hora actual, temporizadores y Dashboard HDMI (`:5001`).
 
 ---
 
@@ -42,13 +43,14 @@ Los asistentes comerciales convencionales (Amazon Alexa, Google Home) dependen c
 | **RF-01** | Voz / IA | El sistema debe escuchar continuamente el ambiente y detectar el cese de habla mediante detección de actividad de voz (VAD) sin exigir botones físicos. | **Alta** |
 | **RF-02** | Voz / IA | El sistema debe transcribir audio a texto con Whisper y razonar la intención del usuario mediante modelos LLM en Groq con failover de API Keys. | **Alta** |
 | **RF-03** | Voz / IA | El sistema debe sintetizar respuestas auditivas multilingües (español, inglés, japonés, coreano, ruso, etc.) por altavoz USB/PC con respaldo offline. | **Alta** |
-| **RF-04** | Red LAN | El sistema debe medir en tiempo real el tráfico de red (RX/TX en Mbps, picos, paquetes/s y conexiones TCP activas) con respaldo multiplataforma (`psutil`). | **Alta** |
-| **RF-05** | Red LAN | El sistema debe descubrir y catalogar los dispositivos de la red local (`/24`) mostrando IP, dirección MAC, fabricante (IEEE OUI) y ping bajo demanda. | **Alta** |
-| **RF-06** | Red LAN | El sistema debe ejecutar pruebas de velocidad (*Speedtest*) reales contra Cloudflare Edge midiendo descarga, subida en Mbps, ping y jitter. | **Media** |
-| **RF-07** | Domótica | El sistema debe descubrir y controlar Smart TVs (Google Cast v2, Roku ECP, Samsung/LG), enchufes TP-Link Kasa, PCs vía Wake-on-LAN y Webhooks HTTP en la LAN. | **Media** |
-| **RF-08** | Multimedia | El sistema debe resolver canciones a URIs deterministas de Spotify (`spotify:track:<ID>`) y controlar reproducción y volumen en Linux (MPRIS/X11) y Windows. | **Media** |
-| **RF-09** | Productividad | El sistema debe ofrecer consulta de clima en tiempo real (`wttr.in`), hora actual, temporizadores con cuenta regresiva y lanzamiento de aplicaciones locales. | **Media** |
-| **RF-10** | Pantalla HDMI | El sistema debe servir un Dashboard interactivo en `:5001` con Vanilla JS, gráficas en Canvas/SVG y cola de comandos web (`/api/cmd`). | **Alta** |
+| **RF-04** | Telemetría | El sistema debe monitorear en tiempo real los parámetros del Arduino UNO Q (temperatura CPU, carga, frecuencia MHz, RAM y almacenamiento ROM/eMMC) con prueba de estrés segura de 15 s. | **Alta** |
+| **RF-05** | Red LAN | El sistema debe medir en tiempo real el tráfico de red (RX/TX en Mbps, picos, paquetes/s y conexiones TCP activas) con respaldo multiplataforma (`psutil`). | **Alta** |
+| **RF-06** | Red LAN | El sistema debe descubrir y catalogar los dispositivos de la red local (`/24`) mostrando IP, dirección MAC, fabricante (IEEE OUI) y ping bajo demanda. | **Alta** |
+| **RF-07** | Red LAN | El sistema debe ejecutar pruebas de velocidad (*Speedtest*) reales contra Cloudflare Edge midiendo descarga, subida en Mbps, ping y jitter. | **Media** |
+| **RF-08** | Domótica | El sistema debe descubrir y controlar Smart TVs (Google Cast v2, Roku ECP, Samsung/LG), enchufes TP-Link Kasa, PCs vía Wake-on-LAN y Webhooks HTTP en la LAN. | **Media** |
+| **RF-09** | Multimedia | El sistema debe resolver canciones a URIs deterministas de Spotify (`spotify:track:<ID>`) y controlar reproducción y volumen en Linux (MPRIS/X11) y Windows. | **Media** |
+| **RF-10** | Productividad | El sistema debe ofrecer consulta de clima en tiempo real (`wttr.in`), hora actual, temporizadores con cuenta regresiva y lanzamiento de aplicaciones locales. | **Media** |
+| **RF-11** | Pantalla HDMI | El sistema debe servir un Dashboard interactivo en `:5001` con Vanilla JS, gráficas en Canvas/SVG y cola de comandos web (`/api/cmd`). | **Alta** |
 
 ---
 
@@ -138,10 +140,11 @@ flowchart TD
 | Requisito Funcional | Caso de Uso | Componente Responsable | Estado |
 | :--- | :---: | :--- | :---: |
 | **RF-01, RF-02, RF-03** (Voz e IA) | CU-01 | `escuchar_microfono` + `llamar_ia` + `hablar_voz` | **Comprobado** |
-| **RF-04** (Monitor de Tráfico) | CU-03 | `_loop_trafico_ancho_banda` + `_leer_contadores_trafico` | **Comprobado** |
-| **RF-05** (Radar LAN / OUI) | CU-03 | `escanear_red_lan_ahora` + `/proc/net/arp` | **Comprobado** |
-| **RF-06** (Speedtest Mbps) | CU-03 | `ejecutar_speedtest_real_mbps` (Cloudflare Edge) | **Comprobado** |
-| **RF-07** (Domótica Smart Home) | CU-04 | `descubrir_equipos_smarthome` + `ejecutar_accion_smarthome` | **Comprobado** |
-| **RF-08** (Spotify Desktop) | CU-02 | `_resolver_track_spotify` + MPRIS/X11/Win32 | **Comprobado** |
-| **RF-09** (Clima, Hora, Timers, Apps) | CU-05 | `consultar_clima` + `iniciar_temporizador` + `ejecutar_accion_pc_y_musica` | **Comprobado** |
-| **RF-10** (Dashboard HDMI `:5001`) | Todos | `_ServidorHTTPReutilizable` + `HTML_PANTALLA_GRANDE` | **Comprobado** |
+| **RF-04** (Telemetría Hardware) | CU-05 | `obtener_telemetria_edge_ai` + `iniciar_prueba_estres_edge_ai` | **Comprobado** |
+| **RF-05** (Monitor de Tráfico) | CU-03 | `_loop_trafico_ancho_banda` + `_leer_contadores_trafico` | **Comprobado** |
+| **RF-06** (Radar LAN / OUI) | CU-03 | `escanear_red_lan_ahora` + `/proc/net/arp` | **Comprobado** |
+| **RF-07** (Speedtest Mbps) | CU-03 | `ejecutar_speedtest_real_mbps` (Cloudflare Edge) | **Comprobado** |
+| **RF-08** (Domótica Smart Home) | CU-04 | `descubrir_equipos_smarthome` + `ejecutar_accion_smarthome` | **Comprobado** |
+| **RF-09** (Spotify Desktop) | CU-02 | `_resolver_track_spotify` + MPRIS/X11/Win32 | **Comprobado** |
+| **RF-10** (Clima, Hora, Timers, Apps) | CU-05 | `consultar_clima` + `iniciar_temporizador` + `ejecutar_accion_pc_y_musica` | **Comprobado** |
+| **RF-11** (Dashboard HDMI `:5001`) | Todos | `_ServidorHTTPReutilizable` + `HTML_PANTALLA_GRANDE` | **Comprobado** |

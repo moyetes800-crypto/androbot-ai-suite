@@ -27,10 +27,10 @@
 
 **Androbot** es tu asistente inteligente autónomo para casa, taller o laboratorio. A diferencia de un asistente comercial cerrado (como Alexa o Google Home), Androbot:
 
-* **No depende de Internet para tu red local:** Puede controlar tus Smart TVs, enchufes Kasa, PCs por Wake-on-LAN, inspeccionar los equipos de tu red Wi-Fi y ejecutar temporizadores aunque se caiga el Internet.
+* **No depende de Internet para tu red local:** Puede consultar los parámetros internos de hardware del Arduino (temperatura, CPU, RAM y almacenamiento), controlar tus Smart TVs, inspeccionar tu Wi-Fi y ejecutar temporizadores aunque se caiga el Internet.
 * **Habla múltiples idiomas:** Traduce y pronuncia frases en español, inglés, japonés, coreano, ruso, francés y más usando voces nativas.
-* **Monitorea tu red en tiempo real:** Incluye un **Gestor de Tráfico**, **Radar LAN** con detección de fabricantes y un **Speedtest real** en Mbps.
-* **Se conecta a tu monitor o tele:** Incluye una interfaz gráfica llamada *Pantalla Grande* (`:5001`) que muestra en vivo la música de Spotify, el clima, la hora, temporizadores, el velocímetro de Internet y el panel Smart Home.
+* **Monitorea tu Arduino y tu red en tiempo real:** Muestra en vivo temperatura CPU, carga, reloj MHz, RAM, disco eMMC, **Gestor de Tráfico**, **Radar LAN** y **Speedtest real** en Mbps.
+* **Se conecta a tu monitor o tele:** Incluye una interfaz gráfica llamada *Pantalla Grande* (`:5001`) con telemetría en tiempo real, Spotify, clima, hora, temporizadores y Smart Home LAN.
 
 ---
 
@@ -73,16 +73,17 @@ El sistema proyecta en el monitor HDMI (`http://127.0.0.1:5001`) un panel intera
 | 🎙️ AVATAR Y VOZ       | ⏱️ TEMPORIZADOR / 🎵 REPRODUCTOR SPOTIFY              |
 | [ ESCUCHANDO... ]     | 🗣️ TÚ DIJISTE: "..."                                  |
 |                       | 🤖 ANDROBOT IA: "..."                                 |
-| 🌦️ CLIMA EN VIVO      |                                                       |
-| • Temperatura actual  | ⚡ CONTROLES RÁPIDOS:                                 |
-| • Condición / Humedad | [🌐 Tráfico / Speedtest] [🏠 Smart Home LAN]          |
-|                       | [📡 Radar LAN]           [🚀 Speedtest Mbps]          |
-|                       | [🎵 Poner Música] [🌦️ Clima] [⏱️ Timer] [🌐 Traducir] |
-|                       | [ Escribe una orden o pregunta...        ] [Enviar]   |
+| 📊 TELEMETRÍA ARDUINO |                                                       |
+| • Temp CPU:  48.5 °C  | ⚡ CONTROLES RÁPIDOS:                                 |
+| • Carga CPU: 15 %     | [🌐 Tráfico & Speedtest] [🏠 Smart Home LAN]          |
+| • RAM / ROM: 23%/28%  | [📊 Telemetría Arduino]  [🔥 Prueba de Estrés]        |
+| • Salud:     97 %     | [🎵 Poner Música] [🌦️ Clima] [⏱️ Timer] [🌐 Traducir] |
+| [✅ ÓPTIMO]           | [ Escribe una orden o pregunta...        ] [Enviar]   |
 +-----------------------+-------------------------------------------------------+
 ```
 
 * **Tarjeta de Voz y Avatar:** Muestra en tiempo real si está escuchando, procesando o hablando.
+* **Telemetría del Arduino UNO Q:** Muestra temperatura interna CPU, gradiente térmico, carga CPU, reloj en MHz, memoria RAM, almacenamiento ROM/eMMC y estado de salud.
 * **Gestor de Tráfico y Velocímetro:** Mide descarga, subida y latencia en Mbps y lista todos los dispositivos en tu red LAN.
 * **Smart Home LAN:** Descubre y controla tus televisores, enchufes Kasa, PCs Wake-on-LAN y webhooks HTTP locales sin depender de la nube.
 * **Reproductor Spotify:** Muestra la canción sonando y controles rápidos de reproducción.
@@ -94,9 +95,12 @@ El sistema proyecta en el monitor HDMI (`http://127.0.0.1:5001`) un panel intera
 
 > **💡 Consejo de uso:** Habla con naturalidad hacia el micrófono. Puedes anteponer *"Oye Androbot"* o *"Alexa"*, o decir la orden directamente.
 
-### 🕒 1. Clima, Hora y Temporizadores
+### 📊 1. Telemetría del Arduino, Clima, Hora y Temporizadores
 | Lo que puedes decir | Lo que hace Androbot |
 | :--- | :--- |
+| *"Diagnóstico del sistema"* o *"Parámetros del Arduino"* | Lee temperatura interna CPU, carga, reloj MHz, RAM, ROM/eMMC y estado de salud operativa. |
+| *"Inicia prueba de estrés"* | Ejecuta una prueba controlada de 15 s para validar respuesta térmica y carga de CPU en vivo. |
+| *"Detener prueba"* | Detiene la prueba de estrés inmediatamente. |
 | *"¿Cómo está el clima hoy?"* | Consulta temperatura exterior, humedad y pronóstico en tiempo real. |
 | *"¿Qué hora es?"* | Anuncia la hora actual por voz. |
 | *"Pon un temporizador de 3 minutos"* | Inicia una cuenta regresiva en pantalla con aviso sonoro al terminar. |

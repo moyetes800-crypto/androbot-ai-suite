@@ -22,11 +22,11 @@ Este manual está diseñado con **doble propósito**:
 
 ### 0.1 ¿Cómo funciona Androbot AI Suite?
 
-Androbot AI Suite es un **Asistente de Voz Autónomo Multilingüe, Monitor de Red LAN y Estación de Domótica Local** empaquetado en un orquestador Python limpio y portable (`agente_androbot.py`, 5,905 líneas):
+Androbot AI Suite es un **Asistente de Voz Autónomo Multilingüe, Monitor de Telemetría del Arduino, Red LAN y Estación de Domótica Local** empaquetado en un orquestador Python limpio y portable (`agente_androbot.py`, 6,427 líneas):
 
 | Capa | Entorno | Archivo Principal | Responsabilidades Exactas |
 | :--- | :--- | :--- | :--- |
-| **🧠 Orquestador Cognitivo y Red** | Debian 12 ARM64 en Arduino UNO Q o PC Windows/Linux (Python 3.11+) | `agente_androbot.py` | Voz manos libres (`VAD → Whisper STT → LLM Groq → TTS multilingüe`), Monitor de Tráfico de Red, Radar LAN, Speedtest Cloudflare, Domótica LAN sin nube (`CastV2`, `Roku`, `Samsung/LG`, `Kasa`, `WoL`, Webhooks), control de Spotify (`MPRIS`/`X11`/`Windows`), Clima, Hora, Temporizadores y Dashboard web HDMI (`:5001`). |
+| **🧠 Orquestador Cognitivo y Red** | Debian 12 ARM64 en Arduino UNO Q o PC Windows/Linux (Python 3.11+) | `agente_androbot.py` | Voz manos libres (`VAD → Whisper STT → LLM Groq → TTS multilingüe`), Telemetría del Arduino UNO Q (temperatura CPU, carga, reloj, RAM, ROM y prueba de estrés), Monitor de Tráfico, Radar LAN, Speedtest Cloudflare, Domótica LAN sin nube (`CastV2`, `Roku`, `Samsung/LG`, `Kasa`, `WoL`, Webhooks), Spotify, Clima, Hora, Temporizadores y Dashboard web HDMI (`:5001`). |
 | **⚙️ Configuración y Despliegue** | Linux `systemd` / `.env` | `instalar_autonomo_unoq.sh`, `.env`, `config_suite_unoq.json`, `app.yaml` | Instalación de paquetes del sistema, persistencia de webhooks Smart Home, variables seguras de Groq y servicio autónomo `androbot.service`. |
 
 ```text
@@ -65,8 +65,8 @@ androbot-ai-suite/
 | Expositor | Pasos a Cargo | Tiempo Estimado | Meta / Entregable de los Compañeros |
 | :--- | :--- | :---: | :--- |
 | **👤 Guía 1 (Setup y Entorno)** | **Sección 0 y Pasos 1–3** | 20–25 min | Descargas listas, audio/HDMI conectado (UNO Q o Laptop), API Key de Groq, repo clonado, `.env` y librerías instaladas. |
-| **👤 Guía 2 (IA, Voz y Red LAN)** | **Pasos 4–6** | 20–25 min | Arranque de `agente_androbot.py`, pruebas de Voz Multilingüe, Monitor de Tráfico, Radar LAN y Speedtest Real Cloudflare. |
-| **👤 Guía 3 (Domótica, Web y Cierre)** | **Pasos 7–9** | 20–25 min | Smart Home LAN + Spotify, Dashboard HDMI (`:5001`), servicio `systemd` (UNO Q), aprobación del Checklist de 5 pruebas y soporte en vivo. |
+| **👤 Guía 2 (IA, Voz, Telemetría y Red)** | **Pasos 4–6** | 20–25 min | Arranque de `agente_androbot.py`, pruebas de Voz Multilingüe, Telemetría del Arduino + Estrés, Radar LAN y Speedtest Cloudflare. |
+| **👤 Guía 3 (Domótica, Web y Cierre)** | **Pasos 7–9** | 20–25 min | Smart Home LAN + Spotify, Dashboard HDMI (`:5001`), servicio `systemd` (UNO Q), aprobación del Checklist de 6 pruebas y soporte en vivo. |
 
 ### 0.4 Centro de Descargas Directas (`https://...`) y Prerrequisitos Previos a Clase
 
@@ -239,7 +239,8 @@ Al arrancar `main()` se ejecuta exactamente esta secuencia:
    - `_cargar_env_local()` lee `.env` y arma la lista `API_KEYS_GROQ` con rotación/failover.
    - `cargar_config_suite()` carga `config_suite_unoq.json` (webhooks Smart Home personalizados).
    - `configurar_dispositivos_audio_usb()` busca automáticamente micrófonos y bocinas USB en `sounddevice.query_devices()` y los fija como predeterminados en Linux.
-3. **Arranque del Dashboard HDMI y 4 hilos de fondo (`iniciar_pantalla_grande_hdmi()`):**
+3. **Arranque del Dashboard HDMI y 5 hilos de fondo (`iniciar_pantalla_grande_hdmi()`):**
+   - `_loop_telemetria_edge` (cada `2.2 s`): temperatura CPU/SoC, gradiente térmico, carga CPU, reloj MHz, RAM, ROM/eMMC e índice de salud del Arduino.
    - `_loop_trafico_ancho_banda` (cada `1.8 s`): RX/TX en Mbps, picos, paquetes/s y conexiones TCP activas.
    - `_loop_ping_y_radar_lan` (cada `8.0 s` ping; cada `28.0 s` radar LAN + descubrimiento Smart Home).
    - `_loop_actualizar_clima` (cada `300 s`): consulta `wttr.in`.
@@ -247,7 +248,7 @@ Al arrancar `main()` se ejecuta exactamente esta secuencia:
    - Servidor HTTP multihilo `_ServidorHTTPReutilizable` en `0.0.0.0:5001` (con fallback `5002` y `8085`).
 4. **Prioridad de Ruteo de Órdenes (Cero Latencia en Comandos Locales):**
    - **Nivel 1:** Comandos de sesión (`modo texto`, `modo voz`, `menu`, `salir`).
-   - **Nivel 2:** `ejecutar_accion_pc_y_musica()` — Speedtest, Smart Home, Radar LAN, Hora, Clima, Temporizadores, Spotify y Apps del sistema.
+   - **Nivel 2:** `ejecutar_accion_pc_y_musica()` — Telemetría del Arduino / Prueba de estrés, Speedtest, Smart Home, Radar LAN, Hora, Clima, Temporizadores, Spotify y Apps del sistema.
    - **Nivel 3:** Conversación general y traducciones vía `llamar_ia()`.
 
 ### 4.2 Primera Prueba de Arranque en Terminal
@@ -298,24 +299,24 @@ python agente_androbot.py --teclado
 
 ---
 
-## PASO 6 • Monitor de Tráfico, Radar LAN y Speedtest Real
+## PASO 6 • Telemetría del Arduino, Monitor de Tráfico, Radar LAN y Speedtest Real
 
-### 6.1 Monitor de Tráfico en Tiempo Real (`_loop_trafico_ancho_banda()`)
+### 6.1 Telemetría de Hardware del Arduino UNO Q (`obtener_telemetria_edge_ai()`)
 
-- **Fuentes de datos:** Lee contadores de bytes/paquetes directamente desde `/proc/net/dev` en Linux (con respaldo multiplataforma vía `psutil.net_io_counters()` en Windows) y sesiones TCP activas desde `/proc/net/tcp`.
-- **Visualización:** Calcula RX/TX en Mbps, picos máximos, paquetes/s, acumulado en MB y renderiza gráficas continuas en vivo dentro del modal **📡 Monitor de Red**.
+- **Parámetros monitoreados en vivo:** Lee directamente `/sys/class/thermal/thermal_zone0/temp`, `/proc/stat`, frecuencia de reloj en MHz, `/proc/meminfo` y `shutil.disk_usage()` (con respaldo `psutil` fuera de Linux).
+- **Estado y prueba de estrés (`iniciar_prueba_estres_edge_ai(15)`):** Calcula gradiente térmico $\Delta T/\text{min}$ e índice de salud operativa (`OPTIMO`, `PRE-FALLA`, `CRITICO`), con prueba de estrés segura de 15 segundos para validar el comportamiento del hardware en vivo.
 
-### 6.2 Radar LAN (`escanear_red_lan_ahora()`)
+### 6.2 Monitor de Tráfico y Radar LAN (`_loop_trafico_ancho_banda()` / `escanear_red_lan_ahora()`)
 
-- Inspecciona `/proc/net/arp` (Linux) o `arp -a` (Windows) y realiza ping sobre la subred local para listar equipos conectados.
-- Clasifica fabricantes mediante tabla de prefijos MAC (IEEE OUI: Apple, Samsung, Xiaomi, TP-Link, Espressif, Sony, Intel, etc.) y permite ejecutar pruebas de ping bajo demanda hacia cualquier IP.
+- **Fuentes de datos:** Lee contadores de bytes/paquetes directamente desde `/proc/net/dev` en Linux (respaldo `psutil` fuera de Linux) y sesiones TCP activas desde `/proc/net/tcp`, graficando RX/TX en vivo.
+- **Radar LAN:** Inspecciona `/proc/net/arp` (Linux) o `arp -a` (Windows), clasifica fabricantes mediante tabla IEEE OUI y permite lanzar ping individual hacia cualquier IP.
 
 ### 6.3 Speedtest Real Cloudflare (`ejecutar_speedtest_real_mbps()`)
 
 - Mide latencia Ping y Jitter contra `speed.cloudflare.com`, lanza **3 hilos concurrentes de descarga** (`4.2 s` en `/__down`) y **2 hilos concurrentes de subida** (`3.0 s` en `/__up`) sin depender de binarios CLI externos.
 - Actualiza el velocímetro SVG animado del Dashboard y anuncia el veredicto por voz.
 
-> **✅ Checkpoint Paso 6:** Prueba *"¿Quién está en mi red?"* para abrir el Radar LAN → ejecuta *"Haz una prueba de velocidad"* y observa el velocímetro en Mbps.
+> **✅ Checkpoint Paso 6:** Prueba *"Diagnóstico del sistema"* (y *"Inicia prueba de estrés"*) → ejecuta *"¿Quién está en mi red?"* y *"Haz una prueba de velocidad"*.
 
 ---
 
@@ -381,21 +382,22 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"
 
 ---
 
-## PASO 9 • Checklist de Validación Final (5 Pruebas), Comandos y Troubleshooting
+## PASO 9 • Checklist de Validación Final (6 Pruebas), Comandos y Troubleshooting
 
-### 9.1 Checklist Oficial de Evaluación (5 Pruebas)
+### 9.1 Checklist Oficial de Evaluación (6 Pruebas)
 
 - [ ] **Prueba 1 — Arranque y Dashboard (`:5001`):** `http://127.0.0.1:5001` carga en vivo, reloj corriendo y `GET /api/status` responde `200 OK`.
 - [ ] **Prueba 2 — Voz Manos Libres y LLM:** Decir *"Oye Androbot, ¿quién eres?"* transcribe con Whisper, razona con Groq y responde por bocina sin eco.
 - [ ] **Prueba 3 — Síntesis Multilingüe:** Decir *"¿Cómo se dice gracias en japonés?"* y escuchar pronunciación en español + japonés nativo.
-- [ ] **Prueba 4 — Radar LAN y Speedtest:** Decir *"¿Quién está en mi red?"* y luego *"Haz una prueba de velocidad"*.
-- [ ] **Prueba 5 — Domótica LAN, Clima, Temporizador y Spotify:** Escanear Smart Home, consultar *"¿Cómo está el clima hoy?"*, probar *"Pon un temporizador de 10 segundos"* y *"Reproduce [canción]"*.
+- [ ] **Prueba 4 — Telemetría del Arduino y Prueba de Estrés:** Decir *"Diagnóstico del sistema"* (CPU, temp, RAM, ROM) y *"Inicia prueba de estrés"* (15 s).
+- [ ] **Prueba 5 — Radar LAN y Speedtest:** Decir *"¿Quién está en mi red?"* y luego *"Haz una prueba de velocidad"*.
+- [ ] **Prueba 6 — Domótica LAN, Clima, Temporizador y Spotify:** Escanear Smart Home, consultar *"¿Cómo está el clima hoy?"*, probar *"Pon un temporizador de 10 segundos"* y *"Reproduce [canción]"*.
 
 ### 9.2 Tarjeta Rápida de Comandos de Voz
 
 | Categoría | Frases Exactas que Entiende Androbot |
 | :--- | :--- |
-| **🕒 Clima, Hora y Temporizador** | *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"*, *"Cancela el temporizador"* |
+| **📊 Telemetría y Utilidades** | *"Diagnóstico del sistema"*, *"Parámetros del Arduino"*, *"Temperatura CPU"*, *"Inicia prueba de estrés"*, *"Detener prueba"*, *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"* |
 | **📡 Red LAN y Speedtest** | *"¿Quién está en mi red?"*, *"Estado de la red"*, *"Haz una prueba de velocidad"*, *"Volver a Androbot"* |
 | **🏠 Domótica y Música** | *"Smart home"*, *"Prende la tele"*, *"Abre YouTube en la tele"*, *"Reproduce Lamento Boliviano"*, *"Pausa la música"*, *"Siguiente canción"*, *"Sube el volumen"*, *"¿Qué canción suena?"* |
 | **🌐 Idiomas y Apps** | *"¿Cómo se dice hola en japonés?"*, *"Traduce buenas tardes al inglés"*, *"Abre YouTube"*, *"Busca en Google Arduino UNO Q"*, *"Abre la calculadora"* |

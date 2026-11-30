@@ -23,7 +23,7 @@
 
 ## 1. ARQUITECTURA DEL SISTEMA
 
-Androbot AI Suite consolida todos sus servicios en un orquestador multihilo portable (`agente_androbot.py`, 5,905 líneas) con 4 hilos de fondo dedicados y un servidor HTTP embebido:
+Androbot AI Suite consolida todos sus servicios en un orquestador multihilo portable (`agente_androbot.py`, 6,427 líneas) con 5 hilos de fondo dedicados y un servidor HTTP embebido:
 
 ```mermaid
 graph TB
@@ -38,7 +38,8 @@ graph TB
         HTTP_SRV["Servidor HTTP Multihilo (:5001)"]
         VAD["Motor VAD + Anti-Eco"]
         GROQ_POOL["Pool de Inferencia Groq (Whisper + Qwen 3.8 / GPT-OSS)"]
-        TTS_CORE["Motor TTS Multilingüe (SAPI / edge-tts / Google / espeak-ng)"]
+        TTS_CORE["Motor TTS Multilingüe (edge-tts / Google / System.Speech / espeak-ng)"]
+        TELEM_CORE["Telemetría Hardware Arduino (/sys/class/thermal, /proc/stat, /proc/meminfo)"]
         NET_CORE["Monitor de Tráfico + Radar LAN (/proc/net/dev, /proc/net/arp, psutil)"]
         SPEED_CORE["Speedtest Concurrente (Cloudflare Edge)"]
         DOMO_CORE["Domótica LAN (CastV2, Roku ECP, Samsung/LG, Kasa XOR, WoL)"]
@@ -47,6 +48,7 @@ graph TB
     end
 
     MIC --> VAD --> GROQ_POOL --> TTS_CORE --> SPK
+    TELEM_CORE --> STATE_MGR
     LAN <--> NET_CORE --> STATE_MGR
     LAN <--> SPEED_CORE --> STATE_MGR
     LAN <--> DOMO_CORE --> STATE_MGR
@@ -78,7 +80,10 @@ graph TB
 * **VAD (`escuchar_microfono()`):** Captura 16 kHz mono int16 en bloques de `100 ms`, calibra ruido base (`umbral = max(ruido_base * 2.5, 850.0)`), mantiene pre-buffer de 300 ms, corta tras `1.1 s` de silencio y envía el WAV en memoria (`io.BytesIO`) a `whisper-large-v3-turbo`.
 * **TTS Multilingüe (`_segmentar_texto_multilingue()` + `_sintetizar_segmento()`):** Detecta rangos Unicode de japonés, coreano, ruso y traducciones al inglés para pronunciar cada segmento en su idioma nativo usando en cascada Windows SAPI, `edge-tts`, Google Translate TTS y `espeak-ng` offline.
 
-### 3.3 Monitor de Tráfico y Radar LAN (`_loop_trafico_ancho_banda()` / `escanear_red_lan_ahora()`)
+### 3.3 Telemetría de Hardware del Arduino UNO Q (`obtener_telemetria_edge_ai()`)
+Lee directamente `/sys/class/thermal/thermal_zone0/temp`, `/proc/stat`, frecuencia de reloj en `/sys/devices/system/cpu/cpu0/cpufreq`, `/proc/meminfo` y `shutil.disk_usage()` (con respaldo multiplataforma `psutil` fuera de Linux). Calcula el gradiente térmico $\Delta T/\text{min}$, índice de salud operativa (`OPTIMO`, `PRE-FALLA`, `CRITICO`) e incluye prueba de estrés térmica segura de 15 s (`iniciar_prueba_estres_edge_ai`).
+
+### 3.4 Monitor de Tráfico y Radar LAN (`_loop_trafico_ancho_banda()` / `escanear_red_lan_ahora()`)
 * Lee contadores de red directamente de `/proc/net/dev` (respaldo multiplataforma vía `psutil.net_io_counters()`), calcula RX/TX en Mbps, picos, paquetes/s y conexiones TCP activas (`/proc/net/tcp`).
 * Descubre dispositivos locales leyendo `/proc/net/arp` (Linux) o `arp -a` (Windows), identifica fabricantes por prefijo MAC (IEEE OUI) y ejecuta ping bajo demanda a cualquier equipo.
 
@@ -118,12 +123,14 @@ graph TB
   "estado_voz": "ESCUCHANDO",
   "ultimo_usuario": "Orden del usuario",
   "ultima_respuesta": "Respuesta verbal generada",
+  "mensaje_banner": "✅ ÓPTIMO: Arduino UNO Q saludable",
   "hora": "14:32:10",
   "cancion": "",
-  "musica_player": { "activo": false, "titulo": "", "artista": "" },
+  "musica_player": { "activo": false, "cancion": "", "artista": "" },
   "clima": { "activo": true, "ciudad": "Villa Guerrero", "temp": "22", "desc": "Despejado", "hum": "45", "icono": "☀️" },
   "temporizador": { "activo": false, "segundos_restantes": 0, "total": 0, "etiqueta": "" },
-  "red_trafico": { "rx_mbps": 0.42, "tx_mbps": 0.11, "ping_ms": 18, "equipos": [] },
+  "edge_ai": { "temp_cpu": 48.5, "delta_temp": 0.1, "cpu_pct": 15.0, "freq_mhz": 1200, "ram_pct": 23, "rom_pct": 28, "salud_pct": 97, "estado": "OPTIMO" },
+  "red_trafico": { "rx_str": "0.42 MB/s", "tx_str": "0.11 MB/s", "ping_ms": 18, "dispositivos": [] },
   "smarthome": { "escaneando": false, "equipos": [] },
   "speedtest": { "corriendo": false, "descarga_mbps": 0.0, "subida_mbps": 0.0, "ping_ms": 0 }
 }
