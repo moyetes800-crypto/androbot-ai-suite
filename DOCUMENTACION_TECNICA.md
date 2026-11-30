@@ -23,7 +23,7 @@
 
 ## 1. ARQUITECTURA DEL SISTEMA
 
-Androbot AI Suite consolida todos sus servicios en un orquestador multihilo portable (`agente_androbot.py`, 5,883 líneas) con 4 hilos de fondo dedicados y un servidor HTTP embebido:
+Androbot AI Suite consolida todos sus servicios en un orquestador multihilo portable (`agente_androbot.py`, 5,905 líneas) con 4 hilos de fondo dedicados y un servidor HTTP embebido:
 
 ```mermaid
 graph TB
@@ -98,7 +98,7 @@ graph TB
 
 ### 3.6 Control de Spotify Desktop / Web
 * `_resolver_track_spotify()` resuelve el ID determinista de 22 caracteres (`spotify:track:<ID>`).
-* En Linux prioriza D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11.so.6` + `libXtst.so.6` buscando el botón `#1ED760`). En Windows usa teclas multimedia Win32 + `PIL.ImageGrab`.
+* En Linux prioriza D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11.so.6` + `libXtst.so.6` buscando el botón `#1ED760`). En Windows usa teclas multimedia Win32.
 
 ---
 

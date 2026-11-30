@@ -106,7 +106,7 @@ graph TB
 ### 4.3 Subsistema Multimedia: Spotify Desktop Inteligente
 
 * Resuelve consultas por voz a pistas exactas (`spotify:track:<ID>`) mediante iTunes + Odesli API.
-* En Linux utiliza D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11`/`libXtst`) que detecta el botón verde neón `#1ED760`; en Windows emplea teclas multimedia y `PIL.ImageGrab`.
+* En Linux utiliza D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11`/`libXtst`) que detecta el botón verde neón `#1ED760`; en Windows emplea teclas multimedia Win32.
 
 ### 4.4 Pipeline de Voz Manos Libres Multilingüe
 

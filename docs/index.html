@@ -892,7 +892,7 @@
     <div class="code-wrap">
       <div class="code-bar"><span>ESTRUCTURA DEL REPOSITORIO</span><button class="copy-btn">Copiar</button></div>
       <pre><code>androbot-ai-suite/
-├── agente_androbot.py              # Orquestador Python (5,883 líneas) + Dashboard HTML5 (:5001)
+├── agente_androbot.py              # Orquestador Python (5,905 líneas) + Dashboard HTML5 (:5001)
 ├── requirements.txt                # Dependencias Python (Linux ARM64 y condicionales Windows)
 ├── app.yaml                        # Manifiesto de aplicación UNO Q (puerto 5001)
 ├── .env.example                    # Plantilla limpia de variables de entorno
@@ -1015,36 +1015,35 @@ dir</code></pre>
     <div data-platform="linux">
       <span class="os-banner os-linux">🐧 Arduino UNO Q / Debian Linux</span>
       <div class="code-wrap">
-        <div class="code-bar"><span>BASH — PAQUETES APT Y REQUIREMENTS.TXT</span><button class="copy-btn">Copiar</button></div>
+        <div class="code-bar"><span>BASH — PAQUETES APT Y REQUIREMENTS.TXT (RÁPIDO)</span><button class="copy-btn">Copiar</button></div>
         <pre><code>sudo apt-get update -y
 sudo apt-get install -y \
-    python3-pip python3-numpy python3-psutil \
+    python3-pip python3-numpy \
     portaudio19-dev alsa-utils pulseaudio-utils \
     dbus libx11-6 libxtst6 mpv espeak-ng playerctl
 
-pip3 install --upgrade -r requirements.txt --break-system-packages || \
-pip3 install --upgrade -r requirements.txt</code></pre>
+pip3 install --disable-pip-version-check -r requirements.txt --break-system-packages || \
+pip3 install --disable-pip-version-check -r requirements.txt</code></pre>
       </div>
     </div>
 
     <div data-platform="windows">
       <span class="os-banner os-win">🪟 Laptop Windows (PowerShell)</span>
       <div class="code-wrap">
-        <div class="code-bar"><span>POWERSHELL — ENTORNO VIRTUAL Y LIBRERÍAS</span><button class="copy-btn">Copiar</button></div>
+        <div class="code-bar"><span>POWERSHELL — ENTORNO VIRTUAL Y LIBRERÍAS (RÁPIDO)</span><button class="copy-btn">Copiar</button></div>
         <pre><code>python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
 # Si PowerShell bloquea la activación, ejecuta una sola vez:
 # Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
-python -m pip install --upgrade pip
-pip install -r requirements.txt</code></pre>
+pip install --disable-pip-version-check -r requirements.txt</code></pre>
       </div>
     </div>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 3 (Prueba rápida de imports)</span>
-      Ejecuta <code>python3 -c "import groq, numpy, sounddevice, psutil; print('OK')"</code> (Linux) o <code>python -c "import groq, numpy, sounddevice, psutil, win32com.client; print('OK')"</code> (Windows). Debe imprimir <strong>OK</strong>.
+      Ejecuta <code>python3 -c "import groq, numpy, sounddevice; print('OK')"</code> (Linux) o <code>python -c "import groq, numpy, sounddevice, psutil; print('OK')"</code> (Windows). Debe imprimir <strong>OK</strong>.
     </div>
   </section>
 
@@ -1108,7 +1107,7 @@ python agente_androbot.py --teclado</code></pre>
     <ul>
       <li><strong>VAD (<code>escuchar_microfono</code>):</strong> Captura PCM mono a <code>16 kHz</code> (<code>sounddevice</code> + <code>numpy</code>), calibra dinámicamente el ruido base (<code>umbral = max(ruido_base × 2.5, 850)</code>), usa pre-buffer de <code>300 ms</code>, corta tras <code>1.1 s</code> de silencio, empaqueta WAV en RAM (<code>io.BytesIO</code>) y bloquea eco con <code>hablando_actualmente</code>.</li>
       <li><strong>STT &amp; LLM (<code>groq</code>):</strong> Transcribe con <code>whisper-large-v3-turbo</code> (filtrando alucinaciones de silencio) y razona rotando llaves y modelos: <code>qwen/qwen3.8-27b</code> → <code>openai/gpt-oss-120b</code> → <code>openai/gpt-oss-20b</code>.</li>
-      <li><strong>TTS Multilingüe en Cascada (<code>_segmentar_texto_multilingue</code>):</strong> Divide automáticamente español + japonés, coreano, ruso o inglés y sintetiza en cascada: <strong>1)</strong> Windows SAPI (<code>pywin32</code>) → <strong>2)</strong> <code>edge-tts</code> neural → <strong>3)</strong> Google Translate TTS → <strong>4)</strong> <code>espeak-ng</code> offline.</li>
+      <li><strong>TTS Multilingüe en Cascada (<code>_segmentar_texto_multilingue</code>):</strong> Divide automáticamente español + japonés, coreano, ruso o inglés y sintetiza en cascada: <strong>1)</strong> <code>edge-tts</code> neural → <strong>2)</strong> Google Translate TTS → <strong>3)</strong> Windows <code>System.Speech</code> / Linux <code>espeak-ng</code> offline.</li>
     </ul>
 
     <div class="callout callout-check">
@@ -1165,7 +1164,7 @@ python agente_androbot.py --teclado</code></pre>
       </table>
     </div>
 
-    <p><strong>Spotify:</strong> <code>_resolver_track_spotify()</code> resuelve el URI exacto <code>spotify:track:&lt;ID&gt;</code>; en Linux controla por D-Bus MPRIS (<code>playerctl</code>) con respaldo colorimétrico X11 (<code>libX11</code>/<code>libXtst</code>); en Windows usa teclas multimedia + <code>Pillow.ImageGrab</code>.</p>
+    <p><strong>Spotify:</strong> <code>_resolver_track_spotify()</code> resuelve el URI exacto <code>spotify:track:&lt;ID&gt;</code>; en Linux controla por D-Bus MPRIS (<code>playerctl</code>) con respaldo colorimétrico X11 (<code>libX11</code>/<code>libXtst</code>); en Windows usa teclas multimedia Win32.</p>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 7</span>
@@ -1264,8 +1263,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
       <table>
         <thead><tr><th>Capa</th><th>Paquetes / Librerías</th><th>Instalación</th></tr></thead>
         <tbody>
-          <tr><td><strong>Python Externas</strong></td><td><code>groq</code>, <code>numpy</code>, <code>sounddevice</code>, <code>edge-tts</code>, <code>psutil</code></td><td><code>pip install -r requirements.txt</code></td></tr>
-          <tr><td><strong>Python Windows</strong></td><td><code>pywin32</code> (SAPI TTS), <code>Pillow</code> (Spotify)</td><td>Instaladas automáticamente en Windows con <code>requirements.txt</code></td></tr>
+          <tr><td><strong>Python Externas</strong></td><td><code>groq</code>, <code>numpy</code>, <code>sounddevice</code>, <code>edge-tts</code> (+ <code>psutil</code> fuera de Linux)</td><td><code>pip install -r requirements.txt</code> (con <code>--prefer-binary</code>)</td></tr>
           <tr><td><strong>Python Stdlib</strong></td><td><code>http.server</code>, <code>socket</code>, <code>ssl</code>, <code>select</code>, <code>struct</code>, <code>fcntl</code>, <code>ctypes</code>, <code>urllib.request</code></td><td>Incluidas de fábrica (no requieren pip)</td></tr>
           <tr><td><strong>Sistema Debian Linux</strong></td><td><code>portaudio19-dev</code>, <code>alsa-utils</code>, <code>pulseaudio-utils</code>, <code>mpv</code>, <code>espeak-ng</code>, <code>dbus</code>, <code>playerctl</code>, <code>libx11-6</code>, <code>libxtst6</code></td><td><code>./instalar_autonomo_unoq.sh</code> (vía <code>apt</code>)</td></tr>
         </tbody>

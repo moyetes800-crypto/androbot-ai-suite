@@ -123,19 +123,18 @@ nano .env  # Add your GROQ_API_KEY from https://console.groq.com/keys
 ```bash
 # Linux / Arduino UNO Q
 sudo apt-get update -y
-sudo apt-get install -y python3-pip python3-numpy python3-psutil \
+sudo apt-get install -y python3-pip python3-numpy \
   portaudio19-dev alsa-utils pulseaudio-utils dbus libx11-6 libxtst6 mpv espeak-ng playerctl
 
-pip3 install --upgrade -r requirements.txt --break-system-packages || \
-pip3 install --upgrade -r requirements.txt
+pip3 install --disable-pip-version-check -r requirements.txt --break-system-packages || \
+pip3 install --disable-pip-version-check -r requirements.txt
 ```
 
 ```powershell
 # Windows (PowerShell)
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install --disable-pip-version-check -r requirements.txt
 ```
 
 ### 3. Launch the Autonomous Suite

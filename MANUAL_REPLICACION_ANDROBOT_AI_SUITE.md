@@ -22,7 +22,7 @@ Este manual está diseñado con **doble propósito**:
 
 ### 0.1 ¿Cómo funciona Androbot AI Suite?
 
-Androbot AI Suite es un **Asistente de Voz Autónomo Multilingüe, Monitor de Red LAN y Estación de Domótica Local** empaquetado en un orquestador Python limpio y portable (`agente_androbot.py`, 5,883 líneas):
+Androbot AI Suite es un **Asistente de Voz Autónomo Multilingüe, Monitor de Red LAN y Estación de Domótica Local** empaquetado en un orquestador Python limpio y portable (`agente_androbot.py`, 5,905 líneas):
 
 | Capa | Entorno | Archivo Principal | Responsabilidades Exactas |
 | :--- | :--- | :--- | :--- |
@@ -196,13 +196,13 @@ Para instalar dependencias y probar primero en terminal (dejando `systemd` para 
 # 1. Paquetes base del sistema Linux (audio USB, TTS, MPRIS Spotify y X11)
 sudo apt-get update -y
 sudo apt-get install -y \
-    python3-pip python3-numpy python3-psutil \
+    python3-pip python3-numpy \
     portaudio19-dev alsa-utils pulseaudio-utils \
     dbus libx11-6 libxtst6 mpv espeak-ng playerctl
 
-# 2. Librerías Python de requirements.txt
-pip3 install --upgrade -r requirements.txt --break-system-packages || \
-pip3 install --upgrade -r requirements.txt
+# 2. Librerías Python de requirements.txt (modo rápido precompilado; reutiliza python3-numpy de apt)
+pip3 install --disable-pip-version-check -r requirements.txt --break-system-packages || \
+pip3 install --disable-pip-version-check -r requirements.txt
 ```
 
 #### Opción B — En Laptop Windows 10/11 (PowerShell)
@@ -217,17 +217,14 @@ python -m venv .venv
 # (Si PowerShell bloquea scripts, ejecutar una sola vez:)
 # Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
-# 2. Actualizar pip e instalar todas las dependencias del proyecto
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+# 2. Instalar librerías precompiladas (--prefer-binary ya incluido en requirements.txt)
+pip install --disable-pip-version-check -r requirements.txt
 ```
 
-**¿Qué instala automáticamente en Windows?**
-Además de `groq`, `numpy`, `sounddevice`, `edge-tts` y `psutil`, las líneas condicionales (`sys_platform == "win32"`) de `requirements.txt` instalan:
-- `pywin32>=306`: Habilita `pythoncom` y `win32com.client` (`SAPI.SpVoice`) para voz nativa en Windows.
-- `Pillow>=10.0.0`: Habilita `PIL.ImageGrab` para localizar el botón verde Play de Spotify en Windows.
+**¿Por qué instala tan rápido?**
+`requirements.txt` incluye `--prefer-binary` (evita compilar extensiones C/Rust), omite `psutil` en Linux (donde `/proc/net/dev` se lee directo) y prescinde de paquetes pesados como `pywin32` y `Pillow` usando `edge-tts` neural, Google TTS y `System.Speech` nativo de Windows como respaldo offline.
 
-> **✅ Checkpoint Paso 3:** Ejecuta `python3 -c "import groq, numpy, sounddevice, psutil; print('OK')"` (en Linux) o `python -c "import groq, numpy, sounddevice, psutil, win32com.client; print('OK')"` (en Windows). Si imprime `OK`, el entorno Python está perfecto.
+> **✅ Checkpoint Paso 3:** Ejecuta `python3 -c "import groq, numpy, sounddevice; print('OK')"` (en Linux) o `python -c "import groq, numpy, sounddevice, psutil; print('OK')"` (en Windows). Si imprime `OK`, el entorno Python está perfecto.
 
 ---
 
@@ -295,7 +292,7 @@ python agente_androbot.py --teclado
 
 - **STT:** `whisper-large-v3-turbo` (`language="es"`, `temperature=0.0`) con filtro de alucinaciones de silencio y prefijos tipo Alexa (`limpiar_prefijo_asistente()`).
 - **LLM (`llamar_ia()`):** Poda historial a 3 turnos, limpia `<think>...</think>` y rota entre `qwen/qwen3.8-27b`, `openai/gpt-oss-120b` y `openai/gpt-oss-20b`.
-- **TTS Multilingüe (`_segmentar_texto_multilingue()` + `_sintetizar_segmento()`):** Segmenta español + japonés, coreano, ruso o inglés y sintetiza en cascada: **1)** Windows SAPI (`pywin32`), **2)** `edge-tts` neural, **3)** Google Translate TTS, **4)** `espeak-ng` offline.
+- **TTS Multilingüe (`_segmentar_texto_multilingue()` + `_sintetizar_segmento()`):** Segmenta español + japonés, coreano, ruso o inglés y sintetiza en cascada: **1)** `edge-tts` neural, **2)** Google Translate TTS, **3)** Windows `System.Speech` / Linux `espeak-ng` offline.
 
 > **✅ Checkpoint Paso 5:** Prueba *"¿Cómo se dice buenos días en japonés?"*. El bot responde en español y pronuncia la frase japonesa con voz nativa.
 
@@ -340,7 +337,7 @@ python agente_androbot.py --teclado
 
 1. `_resolver_track_spotify()` resuelve el URI exacto `spotify:track:<ID>`.
 2. En Linux usa D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11.so.6` / `libXtst.so.6` buscando el botón verde `#1ED760`).
-3. En Windows usa teclas multimedia + `Pillow.ImageGrab`.
+3. En Windows usa teclas multimedia Win32.
 
 > **✅ Checkpoint Paso 7:** Abre el modal **🏠 Smart Home LAN**, pulsa **Buscar TVs / IoT / PCs** y prueba *"Reproduce [canción]"*, *"Pausa la música"* y *"Sube el volumen"*.
 
@@ -407,8 +404,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"
 
 | Categoría | Paquetes / Librerías | Instalación | Uso Exacto |
 | :--- | :--- | :--- | :--- |
-| **Python Externas** | `groq>=0.11.0`, `numpy>=1.24.0`, `sounddevice>=0.4.6`, `edge-tts>=6.1.12`, `psutil>=5.9.0` | `pip install -r requirements.txt` | Whisper STT, LLM Groq, VAD acústico, TTS neural y tráfico de red multiplataforma. |
-| **Python Windows** | `pywin32>=306`, `Pillow>=10.0.0` | Auto en Windows vía `requirements.txt` | Voz nativa SAPI (`win32com.client`) y clic verde Spotify (`ImageGrab`). |
+| **Python Externas** | `groq>=0.11.0`, `numpy>=1.24.0`, `sounddevice>=0.4.6`, `edge-tts>=6.1.12`, `psutil>=5.9.0` (solo fuera de Linux) | `pip install -r requirements.txt` (con `--prefer-binary`) | Whisper STT, LLM Groq, VAD acústico, TTS neural y tráfico de red en Windows/macOS. |
 | **Python Stdlib** | `http.server`, `socket`, `ssl`, `select`, `struct`, `urllib.request`, `fcntl`, `ctypes`, `threading`, `subprocess`, `wave`, `io`, `json` | Incluida en Python 3 | Servidor HTTP `:5001`, protocolos domóticos LAN, Speedtest, bloqueo `flock` y carga `.env`. |
 | **Sistema Debian Linux** | `portaudio19-dev`, `alsa-utils`, `pulseaudio-utils`, `mpv`, `espeak-ng`, `dbus`, `playerctl`, `libx11-6`, `libxtst6` | `./instalar_autonomo_unoq.sh` (`apt`) | Audio USB, reproducción MP3, TTS offline, Spotify MPRIS y X11. |
 

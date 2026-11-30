@@ -288,9 +288,9 @@ def _reproducir_archivo_audio(ruta_audio):
             ruta_norm = os.path.abspath(ruta_audio).replace("\\", "/")
             cmd_ps = [
                 "powershell", "-NoProfile", "-NonInteractive", "-Command",
-                f"Add-Type -AssemblyName PresentationCore; $m = New-Object System.Windows.Media.MediaPlayer; $m.Open([System.Uri]'{ruta_norm}'); $m.Play(); Start-Sleep -Milliseconds 600; $limite = 0; while ($limite -lt 40 -and $m.NaturalDuration.HasTimeSpan -and ($m.Position -lt $m.NaturalDuration.TimeSpan)) {{ Start-Sleep -Milliseconds 150; $limite += 1 }}"
+                f"Add-Type -AssemblyName PresentationCore; $m = New-Object System.Windows.Media.MediaPlayer; $m.Open([System.Uri]'{ruta_norm}'); $m.Play(); Start-Sleep -Milliseconds 600; $limite = 0; while ($limite -lt 140 -and $m.NaturalDuration.HasTimeSpan -and ($m.Position -lt $m.NaturalDuration.TimeSpan)) {{ Start-Sleep -Milliseconds 150; $limite += 1 }}"
             ]
-            subprocess.run(cmd_ps, timeout=15, capture_output=True)
+            subprocess.run(cmd_ps, timeout=25, capture_output=True)
             return True
         except Exception:
             return False
@@ -438,26 +438,35 @@ def _sintetizar_segmento(texto_seg, lang="es"):
         except Exception:
             pass
 
-    # 2. Intento con edge-tts CLI (Voz neural Microsoft específica del idioma en Linux o Windows)
-    if shutil.which("edge-tts"):
+    # 2. Intento con edge-tts (Voz neural Microsoft específica del idioma en Linux o Windows)
+    _edge_bin = shutil.which("edge-tts")
+    if not _edge_bin:
+        _cand = os.path.join(os.path.dirname(sys.executable), "edge-tts.exe" if ES_WINDOWS else "edge-tts")
+        if os.path.isfile(_cand):
+            _edge_bin = _cand
+    _cmd_edge_base = [_edge_bin] if _edge_bin else [sys.executable, "-m", "edge_tts"]
+    try:
+        voz_neural = VOCES_EDGE_TTS.get(lang, "es-MX-DaliaNeural")
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
+            ruta_mp3 = tf.name
+        subprocess.run(
+            _cmd_edge_base + ["--voice", voz_neural, "--text", texto_limpio_seg, "--write-media", ruta_mp3],
+            capture_output=True, timeout=12
+        )
+        if os.path.isfile(ruta_mp3) and os.path.getsize(ruta_mp3) > 100:
+            ok = _reproducir_archivo_audio(ruta_mp3)
+            try:
+                os.remove(ruta_mp3)
+            except Exception:
+                pass
+            if ok:
+                return True
         try:
-            voz_neural = VOCES_EDGE_TTS.get(lang, "es-MX-DaliaNeural")
-            with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tf:
-                ruta_mp3 = tf.name
-            subprocess.run(
-                ["edge-tts", "--voice", voz_neural, "--text", texto_limpio_seg, "--write-media", ruta_mp3],
-                capture_output=True, timeout=12
-            )
-            if os.path.isfile(ruta_mp3) and os.path.getsize(ruta_mp3) > 100:
-                ok = _reproducir_archivo_audio(ruta_mp3)
-                try:
-                    os.remove(ruta_mp3)
-                except Exception:
-                    pass
-                if ok:
-                    return True
+            os.remove(ruta_mp3)
         except Exception:
             pass
+    except Exception:
+        pass
 
     # 3. Síntesis vía HTTP (Google Translate TTS con código de idioma dinámico)
     try:
@@ -484,7 +493,20 @@ def _sintetizar_segmento(texto_seg, lang="es"):
     except Exception:
         pass
 
-    # 4. Respaldo 100% offline en Linux (espeak-ng / espeak / spd-say con voz del idioma)
+    # 4. Respaldo 100% offline (Windows System.Speech nativo sin pywin32 / Linux espeak-ng)
+    if ES_WINDOWS:
+        try:
+            texto_ps = texto_limpio_seg.replace("'", "''")
+            cmd_sapi = [
+                "powershell", "-NoProfile", "-NonInteractive", "-Command",
+                f"Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = 1; $s.Speak('{texto_ps}')"
+            ]
+            res = subprocess.run(cmd_sapi, capture_output=True, timeout=20)
+            if res.returncode == 0:
+                return True
+        except Exception:
+            pass
+
     voces_offline = LANG_ESPEAK.get(lang, ["es-419", "es"])
     for voz_off in voces_offline:
         for cmd_offline in (

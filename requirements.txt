@@ -1,21 +1,21 @@
 # ============================================================================
-# Dependencias de Python — Androbot AI Agent (Arduino UNO Q & Windows)
-# Instalación: pip install -r requirements.txt
+# Dependencias de Python — Androbot AI Suite (Arduino UNO Q, Linux & Windows)
+# Instalación rápida: pip install -r requirements.txt
 # ============================================================================
+
+# Prioriza paquetes precompilados (.whl) para evitar compilaciones lentas (C/Rust)
+--prefer-binary
 
 # Motor IA, Voz (Whisper STT) y Razonamiento Conversacional (Groq Cloud)
 groq>=0.11.0
 
 # Captura Acústica, VAD (Detección de Voz) y Procesamiento Numérico
+# (En Debian/UNO Q reutiliza python3-numpy instalado por apt si no usas --upgrade)
 numpy>=1.24.0
 sounddevice>=0.4.6
 
-# Síntesis de Voz Neural Multilingüe (Linux Debian ARM64 / Multiplataforma)
+# Síntesis de Voz Neural Multilingüe (español, inglés, japonés, coreano, ruso...)
 edge-tts>=6.1.12
 
-# Contadores de Tráfico de Red (Respaldo multiplataforma a /proc/net/dev)
-psutil>=5.9.0
-
-# Dependencias exclusivas de Windows (se omiten automáticamente en Linux/UNO Q)
-pywin32>=306; sys_platform == "win32"
-Pillow>=10.0.0; sys_platform == "win32"
+# Contadores de Tráfico de Red solo fuera de Linux (Linux lee /proc/net/dev directo)
+psutil>=5.9.0; sys_platform != "linux"

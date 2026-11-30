@@ -95,7 +95,7 @@ graph LR
 
 ### CU-02: Búsqueda y Reproducción Determinista en Spotify
 * **Actor:** Usuario.
-* **Flujo:** Resuelve el nombre de la canción a `spotify:track:<ID>`, lanza reproducción mediante D-Bus MPRIS / fallback colorimétrico X11 (Linux) o Win32/Pillow (Windows) y muestra la pista en el Dashboard.
+* **Flujo:** Resuelve el nombre de la canción a `spotify:track:<ID>`, lanza reproducción mediante D-Bus MPRIS / fallback colorimétrico X11 (Linux) o teclas multimedia Win32 (Windows) y muestra la pista en el Dashboard.
 
 ### CU-03: Monitor de Tráfico, Radar LAN y Speedtest Real en Mbps
 * **Actor:** Usuario.

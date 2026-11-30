@@ -20,7 +20,6 @@ sudo apt-get update -y
 sudo apt-get install -y \
     python3-pip \
     python3-numpy \
-    python3-psutil \
     portaudio19-dev \
     alsa-utils \
     pulseaudio-utils \
@@ -31,9 +30,9 @@ sudo apt-get install -y \
     espeak-ng \
     playerctl
 
-echo "🐍 [2/4] Instalando librerías de Python desde requirements.txt..."
-pip3 install --upgrade -r "$DIR_PROYECTO/requirements.txt" --break-system-packages || \
-pip3 install --upgrade -r "$DIR_PROYECTO/requirements.txt"
+echo "🐍 [2/4] Instalando librerías de Python desde requirements.txt (modo rápido precompilado)..."
+pip3 install --disable-pip-version-check -r "$DIR_PROYECTO/requirements.txt" --break-system-packages || \
+pip3 install --disable-pip-version-check -r "$DIR_PROYECTO/requirements.txt"
 
 echo "⚙️ [3/4] Creando servicio systemd (androbot.service) con sesión gráfica X11/D-Bus..."
 SERVICIO_FILE="/etc/systemd/system/androbot.service"
