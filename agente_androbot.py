@@ -46,19 +46,24 @@ if hasattr(sys.stderr, "reconfigure"):
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _cargar_env_local():
-    """Carga variables desde .env si existe en el directorio base (sin bibliotecas externas)."""
+    """Carga variables desde .env si existe en el directorio base (soporta UTF-8 con/sin BOM y 'export ')."""
     env_path = os.path.join(BASE_DIR, ".env")
     if os.path.isfile(env_path):
         try:
-            with open(env_path, "r", encoding="utf-8") as f:
+            with open(env_path, "r", encoding="utf-8-sig") as f:
                 for line in f:
                     line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        k, v = line.split("=", 1)
-                        k = k.strip()
-                        v = v.strip().strip("'\"")
-                        if k and k not in os.environ:
-                            os.environ[k] = v
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    if line.startswith("export "):
+                        line = line[7:].strip()
+                    k, v = line.split("=", 1)
+                    k = k.strip().lstrip("\ufeff")
+                    v = v.strip().strip("'\"")
+                    actual = os.environ.get(k, "").strip()
+                    es_invalida = (not actual) or ("tu_clave" in actual.lower()) or ("placeholder" in actual.lower())
+                    if k and es_invalida and v:
+                        os.environ[k] = v
         except Exception:
             pass
 
@@ -70,23 +75,30 @@ _cargar_env_local()
 # Carga de llaves de Groq desde variables de entorno (GROQ_API_KEY o archivo .env)
 # Admite clave única o lista separada por comas para rotación/failover automático
 _raw_keys = os.environ.get("GROQ_API_KEY", "").strip()
-API_KEYS_GROQ = [k.strip() for k in re.split(r"[,;]+", _raw_keys) if k.strip()]
+API_KEYS_GROQ = [
+    k.strip() for k in re.split(r"[,;]+", _raw_keys)
+    if k.strip() and "tu_clave" not in k.lower() and "placeholder" not in k.lower()
+]
 for _var_alt in ("GROQ_API_KEY_2", "GROQ_API_KEY_3", "GROQ_API_KEY_BACKUP"):
     _k_alt = os.environ.get(_var_alt, "").strip()
-    if _k_alt and _k_alt not in API_KEYS_GROQ:
+    if _k_alt and "tu_clave" not in _k_alt.lower() and "placeholder" not in _k_alt.lower() and _k_alt not in API_KEYS_GROQ:
         API_KEYS_GROQ.append(_k_alt)
 
 # Fallback seguro para evitar excepciones de índice si no se ha configurado la clave
+GROQ_CLAVE_CONFIGURADA = bool(API_KEYS_GROQ)
 if not API_KEYS_GROQ:
     API_KEYS_GROQ = ["gsk_placeholder_configura_tu_groq_api_key"]
 
 API_KEY = API_KEYS_GROQ[0]
 
-# Modelos activos en Groq (priorizando qwen3.8-27b que no gasta tokens en razonamiento vacío)
+# Modelos activos en Groq (cubre cuentas con Qwen, Llama 3.3/3.1 y GPT-OSS + autodescubrimiento)
 MODELOS_GROQ = [
     "qwen/qwen3.8-27b",
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
     "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
+    "qwen/qwen3-32b",
 ]
 MODELO_VOZ = "whisper-large-v3-turbo"
 ARCHIVO_CONFIG_SUITE = os.path.join(BASE_DIR, "config_suite_unoq.json")
@@ -591,6 +603,10 @@ def mostrar_banner():
     print("\n" + "=" * 78)
     print(" 🤖 ANDROBOT AI AGENT v4.0 (Asistente Autónomo de Voz + Pantalla Grande) 🤖")
     print(" Voz Multilingüe, Telemetría Arduino UNO Q, Radar LAN / Speedtest y Smart Home")
+    if GROQ_CLAVE_CONFIGURADA:
+        print(f" 🔑 Groq Cloud listo: {len(API_KEYS_GROQ)} clave(s) configurada(s) desde .env")
+    else:
+        print(" ⚠️  ATENCIÓN: No se detectó GROQ_API_KEY válida en .env (la IA conversacional no responderá)")
     print("=" * 78)
 
 def mostrar_menu():
@@ -4285,30 +4301,117 @@ def podar_historial(historial, max_turnos=3):
     recientes = mensajes[-(max_turnos * 2):]
     return system + recientes
 
-def llamar_ia(mensajes, max_tokens=480):
+def _llamar_groq_http_directo(api_key, modelo, mensajes_limpios, max_tokens=700, timeout=18):
+    """Llamada HTTP directa a Groq (stdlib urllib) inmune a conflictos de versiones del SDK groq/httpx."""
+    payload = {
+        "model": modelo,
+        "messages": mensajes_limpios,
+        "temperature": 0.3,
+        "max_tokens": max_tokens,
+    }
+    datos = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.groq.com/openai/v1/chat/completions",
+        data=datos,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "AndrobotAI/4.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        res_json = json.loads(resp.read().decode("utf-8", errors="ignore"))
+    choices = res_json.get("choices") or []
+    if not choices:
+        return ""
+    msg = choices[0].get("message") or {}
+    contenido = (msg.get("content") or "").strip()
+    contenido = re.sub(r"<think>.*?</think>", "", contenido, flags=re.DOTALL).strip()
+    return contenido
+
+def _descubrir_modelos_chat_groq(api_key):
+    """Consulta los modelos activos en la cuenta de Groq como respaldo automático."""
+    try:
+        req = urllib.request.Request(
+            "https://api.groq.com/openai/v1/models",
+            headers={"Authorization": f"Bearer {api_key}", "User-Agent": "AndrobotAI/4.0"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        ignorar = ("whisper", "guard", "orpheus", "safeguard", "tts", "embed")
+        return [
+            m["id"] for m in data.get("data", [])
+            if m.get("id") and not any(tok in m["id"].lower() for tok in ignorar)
+        ]
+    except Exception:
+        return []
+
+def llamar_ia(mensajes, max_tokens=700):
+    if not GROQ_CLAVE_CONFIGURADA:
+        raise RuntimeError("Falta configurar GROQ_API_KEY válida en el archivo .env de esta carpeta.")
+
     mensajes_limpios = podar_historial(mensajes, max_turnos=3)
     ultimo_error = None
-    for api_key in API_KEYS_GROQ:
+    for idx_k, api_key in enumerate(API_KEYS_GROQ, 1):
+        # 1) Intento con SDK oficial groq (si está compatible)
+        cliente_sdk = None
         try:
-            c = Groq(api_key=api_key)
-            for modelo in MODELOS_GROQ:
-                try:
-                    chat_completion = c.chat.completions.create(
+            cliente_sdk = Groq(api_key=api_key, timeout=18.0)
+        except Exception as e_sdk:
+            ultimo_error = e_sdk
+            cliente_sdk = None
+
+        modelos_a_probar = list(MODELOS_GROQ)
+        descubiertos_agregados = False
+
+        i_mod = 0
+        while i_mod < len(modelos_a_probar):
+            modelo = modelos_a_probar[i_mod]
+            i_mod += 1
+            contenido = ""
+            # Primero probar vía HTTP directo (ultra rápido y sin bugs de httpx/proxies) o SDK
+            try:
+                if cliente_sdk is not None:
+                    chat_completion = cliente_sdk.chat.completions.create(
                         messages=mensajes_limpios,
                         model=modelo,
                         temperature=0.3,
                         max_tokens=max_tokens
                     )
-                    contenido = chat_completion.choices[0].message.content or ""
+                    contenido = (chat_completion.choices[0].message.content or "").strip()
                     contenido = re.sub(r"<think>.*?</think>", "", contenido, flags=re.DOTALL).strip()
-                    if contenido:
-                        return contenido
-                except Exception as e_mod:
-                    ultimo_error = e_mod
+                else:
+                    contenido = _llamar_groq_http_directo(api_key, modelo, mensajes_limpios, max_tokens=max_tokens)
+            except Exception as e_mod:
+                ultimo_error = e_mod
+                # Si falló el SDK (ej. error de httpx/proxies o red interna del SDK), reintentar vía HTTP directo
+                try:
+                    contenido = _llamar_groq_http_directo(api_key, modelo, mensajes_limpios, max_tokens=max_tokens)
+                except Exception as e_http:
+                    ultimo_error = e_http
+                    err_txt = str(e_http)
+                    # Si es 401 (clave inválida), saltar directo a la siguiente clave
+                    if "401" in err_txt or "invalid_api_key" in err_txt.lower():
+                        print(f" ⚠️ [Groq clave #{idx_k}] Clave rechazada (401). Probando siguiente clave...")
+                        break
+                    # Si agotamos la lista fija, intentar autodescubrir modelos disponibles en esta cuenta
+                    if i_mod == len(modelos_a_probar) and not descubiertos_agregados:
+                        descubiertos_agregados = True
+                        for m_din in _descubrir_modelos_chat_groq(api_key):
+                            if m_din not in modelos_a_probar:
+                                modelos_a_probar.append(m_din)
                     continue
-        except Exception as e_key:
-            ultimo_error = e_key
-            continue
+
+            if contenido:
+                return contenido
+
+            if i_mod == len(modelos_a_probar) and not descubiertos_agregados:
+                descubiertos_agregados = True
+                for m_din in _descubrir_modelos_chat_groq(api_key):
+                    if m_din not in modelos_a_probar:
+                        modelos_a_probar.append(m_din)
+
     if ultimo_error is not None:
         raise ultimo_error
     raise RuntimeError("No se pudo obtener respuesta de la IA (sin conexión o claves inválidas).")
@@ -6404,16 +6507,26 @@ def main():
             mensajes_para_ia = list(historial_actual)
             prompt_usuario = entrada_trabajo
             mensajes_para_ia.append({"role": "user", "content": prompt_usuario})
-            historial_actual.append({"role": "user", "content": prompt_usuario})
 
             try:
-                resp_cruda = llamar_ia(mensajes_para_ia, max_tokens=480)
+                resp_cruda = llamar_ia(mensajes_para_ia, max_tokens=700)
+                historial_actual.append({"role": "user", "content": prompt_usuario})
                 historial_actual.append({"role": "assistant", "content": resp_cruda})
                 print(f"\n 🤖 Agente: {resp_cruda}\n")
                 hablar_voz(resp_cruda, esperar=modo_voz_continuo)
 
             except Exception as e:
-                print(f" ❌ Error de IA: {e}")
+                err_str = str(e)
+                print(f" ❌ Error de IA: {err_str}")
+                ESTADO_PANTALLA["estado_voz"] = "ESCUCHANDO"
+                if (not GROQ_CLAVE_CONFIGURADA) or ("401" in err_str) or ("invalid_api_key" in err_str.lower()):
+                    msg_err = "No tengo una clave válida de Groq en el archivo .env de este equipo."
+                elif "429" in err_str or "rate_limit" in err_str.lower():
+                    msg_err = "Se alcanzó temporalmente el límite de Groq. Intenta de nuevo en unos segundos."
+                else:
+                    msg_err = "No pude conectarme con el servidor de IA en este momento. Revisa tu conexión a internet."
+                ESTADO_PANTALLA["ultima_respuesta"] = f"⚠️ {msg_err} ({err_str[:90]})"
+                hablar_voz(msg_err, esperar=modo_voz_continuo)
 
         except KeyboardInterrupt:
             if modo_voz_continuo and not sin_terminal_interactiva:
