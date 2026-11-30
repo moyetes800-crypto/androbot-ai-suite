@@ -48,3 +48,12 @@ ENV/
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+# --- Documentación y Presentaciones (no se clonan) ---
+DOCUMENTACION.md
+DOCUMENTACION_FUNCIONAL.md
+DOCUMENTACION_TECNICA.md
+MANUAL_DE_USUARIO.md
+MANUAL_REPLICACION_ANDROBOT_AI_SUITE.md
+docs/
+*.pptx
