@@ -1,11 +1,11 @@
 # 🤖 ANDROBOT AI SUITE — DOSSIER DE INGENIERÍA Y ARQUITECTURA
-## Ecosistema Autónomo Edge AI, Voz Multilingüe, Ciberseguridad Activa (IDS), Domótica LAN sin Nube y Dashboard HDMI
+## Asistente Autónomo Multilingüe, Monitor de Red LAN, Speedtest, Domótica Local sin Nube y Dashboard HDMI
 
 ---
 
 **Proyecto:** Androbot AI Autonomous Suite  
 **Plataforma Principal:** Arduino UNO Q (Debian GNU/Linux 12 ARM64) / PC Windows y Linux  
-**Clasificación Tecnológica:** Sistema Autónomo Edge AI / Industria 4.0  
+**Clasificación Tecnológica:** Sistema Autónomo Local / Industria 4.0  
 **Puertos de Red:** HTTP `:5001` (Dashboard HDMI), TLS `:8009` (CastV2), TCP `:9999` (Kasa), HTTP `:8060` (Roku), UDP `:9` (WoL), UDP `:5353` (mDNS), UDP `:1900` (SSDP)
 
 ---
@@ -16,12 +16,11 @@
 2. [ARQUITECTURA DEL SISTEMA](#2-arquitectura-del-sistema)
 3. [COMPARATIVA CON EL ESTADO DEL ARTE](#3-comparativa-con-el-estado-del-arte)
 4. [SUBSISTEMAS Y MODELADO DE INGENIERÍA](#4-subsistemas-y-modelado-de-ingeniería)
-   - 4.1 Telemetría Predictiva Edge AI y Salud Térmica
-   - 4.2 Radar LAN, Auditoría de Sockets y Speedtest Real en Mbps
-   - 4.3 Modo Centinela (IDS) y Matriz STRIDE
-   - 4.4 Domótica Universal en Red Local (Smart Home sin Nube)
-   - 4.5 Subsistema Multimedia: Spotify Desktop Inteligente
-   - 4.6 Pipeline de Voz Manos Libres Multilingüe
+   - 4.1 Monitor de Tráfico, Radar LAN y Speedtest Real en Mbps
+   - 4.2 Domótica Universal en Red Local (Smart Home sin Nube)
+   - 4.3 Subsistema Multimedia: Spotify Desktop Inteligente
+   - 4.4 Pipeline de Voz Manos Libres Multilingüe
+   - 4.5 Buenas Prácticas de Operación y Protección de Credenciales
 5. [ARQUITECTURA DEL DASHBOARD "PANTALLA GRANDE" (`:5001`)](#5-arquitectura-del-dashboard-pantalla-grande-5001)
 6. [ANÁLISIS DE RENDIMIENTO Y COMPLEJIDAD (BIG-O)](#6-análisis-de-rendimiento-y-complejidad-big-o)
 7. [CATÁLOGO DE COMANDOS DE VOZ](#7-catálogo-de-comandos-de-voz)
@@ -34,13 +33,12 @@
 
 ## 1. RESUMEN EJECUTIVO Y JUSTIFICACIÓN
 
-Los asistentes virtuales comerciales (Amazon Alexa, Google Home) dependen completamente de servicios en la nube y carecen de monitoreo de seguridad sobre la red local en la que operan.
+Los asistentes virtuales comerciales (Amazon Alexa, Google Home) dependen completamente de servicios cerrados en la nube y carecen de control directo sobre dispositivos LAN heterogéneos o monitoreo de tráfico local.
 
 **Androbot AI Suite** resuelve estas carencias integrando en un orquestador Python autónomo (`agente_androbot.py`) sobre **Arduino UNO Q (Debian ARM64)** o **PC Windows/Linux**:
 * **Asistente de Voz Manos Libres Multilingüe:** VAD PCM 16 kHz, Groq Whisper Large v3 Turbo, Groq LLM (`qwen/qwen3.8-27b` / `gpt-oss`) y síntesis multilingüe en cascada (`SAPI` / `edge-tts` / Google TTS / `espeak-ng`).
-* **Mantenimiento Predictivo Edge AI:** Monitoreo térmico y de recursos del nodo con cálculo de gradiente $\Delta T/\text{min}$, índice de salud operativa y prueba de estrés segura de 15 s.
-* **Ciberseguridad Activa (Modo Centinela IDS) + Radar LAN + Speedtest:** Auditoría pasiva de sockets TCP/SNMP/SSH del kernel Linux, identificación de fabricantes (OUI) y medición real en Mbps contra Cloudflare Edge.
-* **Domótica LAN sin Nube + Spotify + Dashboard HDMI (`:5001`):** Control directo de Smart TVs, enchufes Kasa, Wake-on-LAN, Webhooks IoT, Spotify, clima y temporizadores en una interfaz web ligera sin frameworks.
+* **Monitor de Tráfico, Radar LAN y Speedtest Real:** Lectura continua de contadores RX/TX (`/proc/net/dev` + `psutil`), identificación de fabricantes en red local (IEEE OUI), ping bajo demanda y medición real en Mbps contra Cloudflare Edge.
+* **Domótica LAN sin Nube + Spotify + Dashboard HDMI (`:5001`):** Control directo de Smart TVs, enchufes Kasa, Wake-on-LAN, Webhooks IoT, Spotify, clima, hora y temporizadores en una interfaz web ligera sin frameworks.
 
 ---
 
@@ -60,10 +58,8 @@ graph TB
         VAD_ENGINE["Motor VAD (16kHz PCM)"]
         AUDIO_TTS["Síntesis Multilingüe (SAPI/Edge-TTS/Google/espeak-ng)"]
         STATE_MGR["Gestor Global de Estado (ESTADO_PANTALLA)"]
-        NET_AUDITOR["Auditor de Tráfico & Radar LAN /24"]
-        CENTINELA_IDS["Centinela IDS (Anti-PortScan / BruteForce / DoS)"]
+        NET_AUDITOR["Monitor de Tráfico & Radar LAN /24"]
         SPEEDTEST_MOD["Speedtest Real Mbps (Cloudflare Edge)"]
-        EDGE_PREDICT["Telemetría Predictiva & Estrés 15s"]
         SMART_HOME["Smart Home LAN (CastV2 / Roku / Samsung / LG / Kasa / WoL)"]
         SPOTIFY_CTRL["Controlador Spotify (MPRIS + X11 / Win32)"]
         GROQ_CLIENT["Pool API Keys Groq (Whisper STT + Qwen 3.8 / GPT-OSS)"]
@@ -71,10 +67,8 @@ graph TB
 
     MIC_USB --> VAD_ENGINE --> GROQ_CLIENT --> AUDIO_TTS --> SPK_USB
     LAN_NET <--> NET_AUDITOR --> STATE_MGR
-    LAN_NET <--> CENTINELA_IDS --> STATE_MGR
     LAN_NET <--> SMART_HOME --> STATE_MGR
     SPEEDTEST_MOD <--> LAN_NET
-    EDGE_PREDICT --> STATE_MGR
     SPOTIFY_CTRL --> STATE_MGR
     STATE_MGR --> SRV_HTTP --> HDMI_SCR
 ```
@@ -85,8 +79,8 @@ graph TB
 
 | Criterio | Amazon Echo / Google Nest | Home Assistant (RPi 4) | Androbot AI Suite (UNO Q / PC) |
 | :--- | :---: | :---: | :---: |
-| **Dependencia de Nube para LAN** | Total | Media (plugins) | **Cero (IDS, Radar, Domótica y Dashboard 100% locales)** |
-| **Ciberseguridad Activa (IDS)** | Ninguna | Requiere add-ons externos | **Integrado en el kernel (`/proc/net/tcp`, `snmp`, `auth.log`)** |
+| **Dependencia de Nube para LAN** | Total | Media (plugins) | **Cero (Radar LAN, Domótica y Dashboard 100% locales)** |
+| **Monitor de Red y Speedtest** | Ninguno | Requiere add-ons externos | **Integrado en vivo (Tráfico RX/TX, OUI y Cloudflare Mbps)** |
 | **Domótica Multi-Protocolo** | Nube del fabricante | Integraciones pesadas | **Sockets puros stdlib (CastV2, Roku, Kasa, WoL)** |
 | **Despliegue y Portabilidad** | Hardware cerrado | Imagen OS completa | **Orquestador Python único + servicio `systemd`** |
 | **Voz Multilingüe Dinámica** | Idioma fijo | Configuración manual | **Segmentación automática español + japonés/inglés/coreano/ruso** |
@@ -95,46 +89,13 @@ graph TB
 
 ## 4. SUBSISTEMAS Y MODELADO DE INGENIERÍA
 
-### 4.1 Telemetría Predictiva Edge AI y Salud Térmica
+### 4.1 Monitor de Tráfico, Radar LAN y Speedtest Real en Mbps
 
-El índice de salud operativa $S \in [10, 100]$ se calcula a partir de la temperatura interna del procesador $T$, su gradiente térmico $\Delta T/\text{min}$, la carga de CPU $U$ y la presión de memoria RAM $M$:
-
-$$S = \text{clamp}_{[10, 100]}\!\left(100 - (R_T + R_\Delta + R_C + R_M)\right)$$
-
-* Clasifica en **`OPTIMO`**, **`PRE-FALLA`** ($T \ge 62\,^\circ\text{C}$ o $S < 75\%$) y **`CRITICO`** ($T \ge 74\,^\circ\text{C}$).
-* Incluye `iniciar_prueba_estres_edge_ai(15)` para simular carga sostenida durante máximo 15 segundos y validar la transición preventiva en vivo.
-
-### 4.2 Radar LAN, Auditoría de Sockets y Speedtest Real en Mbps
-
-* **Radar LAN:** Lee `/proc/net/arp`, `/proc/net/dev` y `/proc/net/tcp` (respaldo `psutil`), traduce direcciones IP/puerto y clasifica fabricantes mediante tabla OUI.
+* **Monitor de Tráfico y Radar LAN:** Lee `/proc/net/dev`, `/proc/net/arp` y `/proc/net/tcp` (con respaldo `psutil`), grafica tráfico RX/TX en Canvas, clasifica fabricantes mediante tabla OUI y ejecuta ping individual por host.
 * **Speedtest Cloudflare Edge:** Mide ping/jitter contra `speed.cloudflare.com/__down?bytes=0`, ejecuta 3 hilos de descarga (`4.2 s`) y 2 hilos de subida (`3.0 s`) en memoria constante:
   $$\text{Mbps} = \frac{\Delta \text{Bytes} \times 8}{\Delta t \times 10^6}$$
 
-### 4.3 Modo Centinela (IDS) y Matriz STRIDE
-
-```mermaid
-flowchart TD
-    EVT["Actividad / Sockets Kernel"] --> CHK{"¿Centinela Activo?"}
-    CHK -- No --> IGN["Solo registrar en Radar"]
-    CHK -- Sí --> W{"¿IP en Watchlist -> :22/:23/:3389?"}
-    W -- Sí --> AL["🚨 Sirena Bitonal + Barra Roja + Voz"]
-    W -- No --> PS{"¿Escaneo >=5 puertos / >=150 OutRsts?"}
-    PS -- Sí --> AL
-    PS -- No --> BF{"¿Fuerza Bruta SSH o SYN Flood?"}
-    BF -- Sí --> AL
-    BF -- No --> IGN
-```
-
-| Categoría STRIDE | Amenaza | Mitigación Implementada |
-| :--- | :--- | :--- |
-| **Spoofing** | Acceso no autorizado desde IPs vigiladas | Watchlist persistente y auditoría continua de puertos críticos. |
-| **Tampering** | Instancias duplicadas del servicio | Bloqueo exclusivo `fcntl.flock` en `/tmp/androbot_unoq_single.lock`. |
-| **Repudiation** | Pérdida de rastro de incidentes | Bitácora de red en Dashboard y registro cronológico en `journalctl`. |
-| **Information Disclosure** | Fuga de claves de API | Credenciales cargadas únicamente desde `.env` excluido en `.gitignore`. |
-| **Denial of Service** | SYN Flood o sobrecarga térmica | Detección `SYN_RECV`, timeouts de socket y límite de 15 s en prueba de estrés. |
-| **Elevation of Privilege** | Ejecución innecesaria como `root` | Servicio `systemd` ejecutado bajo usuario estándar no privilegiado. |
-
-### 4.4 Domótica Universal en Red Local (Smart Home sin Nube)
+### 4.2 Domótica Universal en Red Local (Smart Home sin Nube)
 
 * **Google Cast v2 (TLS `:8009`):** Serialización Protobuf manual; lanzamiento directo de YouTube (`233637DE`).
 * **Roku ECP (HTTP `:8060`):** `POST /keypress/Power`, `VolumeMute`, `/launch/837`.
@@ -142,14 +103,20 @@ flowchart TD
 * **TP-Link Kasa (TCP `:9999`):** Cifrado JSON XOR Autokey con semilla `0xAB`.
 * **Wake-on-LAN (UDP `:9`):** Datagrama Magic Packet de 102 bytes (`6×0xFF + 16×MAC`).
 
-### 4.5 Subsistema Multimedia: Spotify Desktop Inteligente
+### 4.3 Subsistema Multimedia: Spotify Desktop Inteligente
 
 * Resuelve consultas por voz a pistas exactas (`spotify:track:<ID>`) mediante iTunes + Odesli API.
 * En Linux utiliza D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11`/`libXtst`) que detecta el botón verde neón `#1ED760`; en Windows emplea teclas multimedia y `PIL.ImageGrab`.
 
-### 4.6 Pipeline de Voz Manos Libres Multilingüe
+### 4.4 Pipeline de Voz Manos Libres Multilingüe
 
 * Captura PCM 16 kHz (`sounddevice` + `numpy`), calibración adaptativa de ruido, anti-eco (`hablando_actualmente`), transcripción con `whisper-large-v3-turbo`, inferencia con `qwen/qwen3.8-27b` (failover a `gpt-oss-120b`/`20b`) y síntesis multilingüe en cascada (`SAPI` → `edge-tts` → Google TTS → `espeak-ng`).
+
+### 4.5 Buenas Prácticas de Operación y Protección de Credenciales
+
+* **Secretos aislados:** Todas las claves `GROQ_API_KEY` se cargan desde `.env`, excluido permanentemente en `.gitignore`.
+* **Instancia única:** Bloqueo exclusivo `fcntl.flock` en `/tmp/androbot_unoq_single.lock` para evitar conflictos de puerto o micrófono.
+* **Menor privilegio:** El servicio `systemd` corre bajo usuario estándar no privilegiado (nunca como `root`), preservando sesiones PulseAudio y X11.
 
 ---
 
@@ -157,7 +124,7 @@ flowchart TD
 
 * Servido por `_ServidorHTTPReutilizable` (`ThreadingHTTPServer`) sin frameworks JS externos.
 * Polling asíncrono de `GET /api/status` cada segundo con recarga automática por `boot_id`.
-* Incluye panel Edge AI, modal de Tráfico/Radar/Speedtest (Canvas + SVG) y modal unificado de **Centinela & Smart Home LAN**.
+* Incluye vista principal de voz/clima/hora/temporizador/Spotify, modal de **Monitor de Red, Radar LAN y Speedtest (Canvas + SVG)** y modal de **Centro de Control Smart Home LAN**.
 
 ---
 
@@ -175,8 +142,8 @@ flowchart TD
 
 ## 7. CATÁLOGO DE COMANDOS DE VOZ
 
-* **Edge AI y Utilidades:** *"Diagnóstico del sistema"*, *"Inicia prueba de estrés"*, *"Detener prueba"*, *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"*.
-* **Red y Centinela:** *"¿Quién está en mi red?"*, *"Haz una prueba de velocidad"*, *"Activar modo centinela"*, *"Simular intruso"*, *"Silenciar alarma"*.
+* **Utilidades:** *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"*, *"Cancela el temporizador"*.
+* **Red LAN y Speedtest:** *"¿Quién está en mi red?"*, *"Estado de la red"*, *"Haz una prueba de velocidad"*, *"Volver a Androbot"*.
 * **Domótica y Spotify:** *"Smart home"*, *"Prende la tele"*, *"Abre YouTube en la tele"*, *"Reproduce Lamento Boliviano"*, *"Pausa la música"*, *"Siguiente canción"*, *"Sube el volumen"*.
 * **IA e Idiomas:** *"¿Cómo se dice buenos días en japonés?"*, *"Traduce al inglés..."*, cualquier pregunta general.
 
@@ -212,15 +179,15 @@ sudo systemctl restart androbot.service
 
 ## 10. GUION DE DEMOSTRACIÓN EN VIVO (5 MINUTOS)
 
-1. **0:00 – 1:00 • Autonomía y Voz Multilingüe:** Mostrar el Dashboard `:5001` y pedir *"Oye Androbot, ¿cómo se dice bienvenidos en japonés?"*.
-2. **1:00 – 2:15 • Mantenimiento Predictivo Edge AI:** Decir *"Diagnóstico del sistema"* y *"Inicia prueba de estrés"* para mostrar el gradiente térmico y la clasificación en tiempo real.
-3. **2:15 – 3:45 • Radar LAN, Speedtest y Centinela IDS:** Ejecutar *"Haz una prueba de velocidad"*, revisar equipos descubiertos y probar *"Simular intruso"* → *"Silenciar alarma"*.
-4. **3:45 – 5:00 • Domótica Local y Spotify:** Abrir **Centinela & Smart Home**, lanzar YouTube en una Smart TV o escanear equipos LAN, y cerrar con *"Reproduce Lamento Boliviano en Spotify"*.
+1. **0:00 – 1:15 • Autonomía y Voz Multilingüe:** Mostrar el Dashboard `:5001` y pedir *"Oye Androbot, ¿cómo se dice bienvenidos en japonés?"*.
+2. **1:15 – 2:30 • Monitor de Tráfico, Radar LAN y Speedtest:** Decir *"¿Quién está en mi red?"* para listar dispositivos OUI y luego *"Haz una prueba de velocidad"* para mostrar el velocímetro en Mbps.
+3. **2:30 – 3:45 • Domótica Local sin Nube:** Abrir **Smart Home LAN**, escanear equipos de la red y controlar una Smart TV o lanzar YouTube en pantalla.
+4. **3:45 – 5:00 • Spotify, Clima y Temporizador:** Pedir *"¿Cómo está el clima hoy?"*, iniciar un temporizador corto y cerrar con *"Reproduce Lamento Boliviano en Spotify"*.
 
 ---
 
 ## 11. PREGUNTAS FRECUENTES DEL JURADO Y GLOSARIO
 
-* **¿Qué pasa si se cae el Internet?** El Dashboard `:5001`, la telemetría Edge AI, el Radar LAN, el Centinela IDS, la domótica LAN (CastV2, Roku, Kasa, WoL), temporizadores y la voz offline (`espeak-ng`) siguen operando de forma local; solo el LLM y Whisper esperan reconexión.
-* **¿Cómo evita falsos positivos el Modo Centinela?** Inspecciona pasivamente sockets y contadores del kernel aplicando umbrales estadísticos reales y cooldown de 180 s, ignorando conexiones Wi-Fi cotidianas.
-* **Glosario clave:** *Edge Computing*, *VAD* (Voice Activity Detection), *MPRIS* (D-Bus Media Player), *OUI* (prefijo MAC de fabricante), *Magic Packet* (Wake-on-LAN UDP `:9`), *IDS* (Intrusion Detection System).
+* **¿Qué pasa si se cae el Internet?** El Dashboard `:5001`, el Monitor de Tráfico, el Radar LAN, la domótica LAN (CastV2, Roku, Kasa, WoL), la hora, los temporizadores y la voz offline (`espeak-ng`) siguen operando de forma local; solo el LLM, Whisper, clima y Speedtest esperan reconexión.
+* **¿Por qué no usa librerías externas para la domótica?** Implementar mDNS/SSDP, Google Cast v2 Protobuf, Roku ECP, Kasa XOR y Wake-on-LAN con la biblioteca estándar (`socket`, `ssl`, `struct`) reduce dependencias, acelera el arranque y evita conflictos de versiones en Debian ARM64 y Windows.
+* **Glosario clave:** *VAD* (Voice Activity Detection), *MPRIS* (D-Bus Media Player), *OUI* (prefijo MAC de fabricante), *Magic Packet* (Wake-on-LAN UDP `:9`), *ECP* (External Control Protocol de Roku).

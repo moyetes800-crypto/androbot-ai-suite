@@ -105,28 +105,10 @@ ESTADO_PANTALLA = {
     "estado_voz": "ESCUCHANDO",        # ESCUCHANDO | PROCESANDO | HABLANDO | TECLADO
     "ultimo_usuario": "Di una orden o pregunta por el micrófono...",
     "ultima_respuesta": "Androbot UNO Q Autónomo listo en Pantalla Grande.",
-    "mensaje_banner": "✅ ÓPTIMO: Nodo Edge operando estable",
     "cancion": "",
     "clima": {"activo": True, "ciudad": "Villa Guerrero", "temp": "--", "desc": "Cargando clima", "hum": "--", "icono": "🌤️"},
     "temporizador": {"activo": False, "segundos_restantes": 0, "total": 0, "etiqueta": ""},
     "musica_player": {"activo": False, "cancion": "", "artista": ""},
-    "edge_ai": {
-        "temp_cpu": 48.5,
-        "delta_temp": 0.1,
-        "cpu_pct": 15.0,
-        "freq_mhz": 1200,
-        "ram_usada_mb": 450,
-        "ram_total_mb": 1980,
-        "ram_pct": 23,
-        "rom_usado_gb": 4.2,
-        "rom_total_gb": 14.8,
-        "rom_pct": 28,
-        "salud_pct": 97,
-        "estado": "OPTIMO",
-        "latencia_ms": 0.85,
-        "diagnostico": "✅ ÓPTIMO: Nodo Edge operando estable sin anomalías térmicas",
-        "estres_activo": False,
-    },
     "red_trafico": {
         "abrir_modal_ts": 0.0,
         "cerrar_modal_ts": 0.0,
@@ -159,17 +141,6 @@ ESTADO_PANTALLA = {
         "ultimo_escaneo": "--:--:--",
         "historial_rx": [0.0] * 35,
         "historial_tx": [0.0] * 35,
-    },
-    "centinela": {
-        "activo": True,
-        "alerta_id": 0,
-        "alerta_roja": False,
-        "alerta_expira_ts": 0.0,
-        "alerta_titulo": "",
-        "alerta_detalle": "",
-        "alerta_ip": "",
-        "alerta_mac": "",
-        "total_intrusos": 0,
     },
     "smarthome": {
         "abrir_modal_ts": 0.0,
@@ -571,15 +542,15 @@ def hablar_voz(texto, esperar=False):
 def limpiar_prefijo_asistente(texto):
     """
     Permite hablarle con palabra de activación como Alexa o Androbot:
-    'Alexa pon música', 'Oye Androbot qué hora es', 'Androbot diagnóstico del sistema', etc.
+    'Alexa pon música', 'Oye Androbot qué hora es', 'Androbot haz una prueba de velocidad', etc.
     """
     patron = r"^(?:alexa|oye alexa|hey alexa|androbot|oye androbot|hey androbot|robot|asistente|computadora)\s*[,:]?\s*"
     return re.sub(patron, "", texto.strip(), flags=re.IGNORECASE).strip()
 
 def mostrar_banner():
     print("\n" + "=" * 78)
-    print(" 🤖 ANDROBOT AI AGENT v4.0 (Asistente Autónomo Edge AI + Pantalla Grande) 🤖")
-    print(" Voz Manos Libres Multilingüe, Edge AI, Red/Centinela, Smart Home LAN y Spotify")
+    print(" 🤖 ANDROBOT AI AGENT v4.0 (Asistente Autónomo de Voz + Pantalla Grande) 🤖")
+    print(" Voz Manos Libres Multilingüe, Radar LAN / Speedtest, Smart Home LAN y Spotify")
     print("=" * 78)
 
 def mostrar_menu():
@@ -588,14 +559,12 @@ def mostrar_menu():
     print("   🎙️ MODO ALEXA MANOS LIBRES:")
     print("      • 'modo alexa' o 'modo voz'  -> Escucha continua, responde con voz por bocina")
     print("      • 'v'                        -> Da una sola orden por micrófono")
-    print("   ⚡ EDGE AI, CLIMA Y TEMPORIZADORES:")
-    print("      • 'diagnostico del sistema'  -> Salud predictiva, CPU, RAM y almacenamiento")
-    print("      • 'iniciar prueba de estres' -> Prueba térmica controlada de 15 s")
+    print("   🌦️ CLIMA, HORA Y TEMPORIZADORES:")
     print("      • 'que clima hay' | 'que hora es' | 'temporizador de 30 segundos'")
-    print("   🛡️ RED, SPEEDTEST, CENTINELA Y SMART HOME LAN:")
-    print("      • 'quien esta en mi red'     -> Abre Radar LAN y auditoría de tráfico")
+    print("   🌐 RED, SPEEDTEST Y SMART HOME LAN:")
+    print("      • 'quien esta en mi red'     -> Abre Radar LAN y monitor de tráfico")
     print("      • 'prueba de velocidad'      -> Inicia Speedtest real en Mbps (Cloudflare)")
-    print("      • 'simular intruso' / 'silenciar alarma' | 'smart home' / 'prende la tele'")
+    print("      • 'smart home' / 'prende la tele' / 'abre youtube en la tele'")
     print("   🎵 MÚSICA EN BOCINA Y SPOTIFY / YOUTUBE:")
     print("      • 'abre spotify' / 'pon musica'      -> Abre Spotify y reproduce en bocina")
     print("      • 'reproduce Coldplay en spotify'    -> Busca la canción exacta y reproduce")
@@ -826,220 +795,7 @@ def cancelar_temporizador():
         return False
 
 # ==============================================================================
-# 🧠 MOTOR EDGE AI (TINYML): TELEMETRÍA INTERNA Y MANTENIMIENTO PREDICTIVO
-# ==============================================================================
-_historial_temp_soc = deque(maxlen=30)
-_prev_cpu_ticks = [0, 0]
-_estres_inicio_ts = 0.0
-_estres_fin_ts = 0.0
-_estres_alerta_emitida = False
-
-def _leer_temp_soc_real():
-    """Lee la temperatura real del procesador (SoC) en Linux (/sys/class/thermal)."""
-    for zona in ("/sys/class/thermal/thermal_zone0/temp", "/sys/class/thermal/thermal_zone1/temp"):
-        try:
-            if os.path.exists(zona):
-                with open(zona, "r") as f:
-                    val = float(f.read().strip())
-                if val > 1000:
-                    val /= 1000.0
-                if 15.0 <= val <= 115.0:
-                    return val
-        except Exception:
-            pass
-    # Fallback si se prueba en PC Windows
-    return 47.5 + (time.time() % 5) * 0.15
-
-def _leer_cpu_y_freq_real():
-    """Calcula el porcentaje de carga real de la CPU y su frecuencia en MHz."""
-    global _prev_cpu_ticks
-    cpu_pct = 14.0
-    freq_mhz = 1200
-    try:
-        if os.path.exists("/proc/stat"):
-            with open("/proc/stat", "r") as f:
-                campos = [int(x) for x in f.readline().strip().split()[1:8]]
-            inactivo = campos[3] + (campos[4] if len(campos) > 4 else 0)
-            total = sum(campos)
-            d_total = total - _prev_cpu_ticks[0]
-            d_inactivo = inactivo - _prev_cpu_ticks[1]
-            _prev_cpu_ticks = [total, inactivo]
-            if d_total > 0:
-                cpu_pct = max(1.0, min(100.0, (1.0 - (d_inactivo / float(d_total))) * 100.0))
-    except Exception:
-        pass
-
-    for ruta_f in (
-        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq",
-        "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_cur_freq",
-    ):
-        try:
-            if os.path.exists(ruta_f):
-                with open(ruta_f, "r") as f:
-                    freq_mhz = int(float(f.read().strip()) / 1000.0)
-                break
-        except Exception:
-            pass
-    return round(cpu_pct, 1), freq_mhz
-
-def _leer_ram_real():
-    """Obtiene RAM usada, total (MB) y porcentaje."""
-    try:
-        if os.path.exists("/proc/meminfo"):
-            info = {}
-            with open("/proc/meminfo", "r") as f:
-                for linea in f:
-                    partes = linea.split(":")
-                    if len(partes) == 2:
-                        k = partes[0].strip()
-                        v = int(partes[1].strip().split()[0])
-                        info[k] = v
-            total_mb = max(1, info.get("MemTotal", 2048000) // 1024)
-            avail_mb = info.get("MemAvailable", info.get("MemFree", 1024000)) // 1024
-            usada_mb = max(1, total_mb - avail_mb)
-            pct = int(round((usada_mb / float(total_mb)) * 100.0))
-            return usada_mb, total_mb, pct
-    except Exception:
-        pass
-    return 480, 1980, 24
-
-def _leer_rom_real():
-    """Obtiene almacenamiento ROM/eMMC usado, total (GB) y porcentaje."""
-    try:
-        uso = shutil.disk_usage("/")
-        total_gb = round(uso.total / (1024.0 ** 3), 1)
-        usado_gb = round(uso.used / (1024.0 ** 3), 1)
-        pct = int(round((uso.used / float(max(1, uso.total))) * 100.0))
-        return usado_gb, total_gb, pct
-    except Exception:
-        return 4.2, 14.8, 28
-
-def obtener_telemetria_edge_ai():
-    """
-    Ejecuta la adquisición de métricas internas del nodo y corre el modelo
-    de inferencia Edge AI (TinyML) para clasificación de salud y mantenimiento predictivo.
-    """
-    global _estres_alerta_emitida
-    t0 = time.perf_counter()
-    ahora = time.time()
-
-    temp_base = _leer_temp_soc_real()
-    cpu_pct, freq_mhz = _leer_cpu_y_freq_real()
-    ram_usada, ram_total, ram_pct = _leer_ram_real()
-    rom_usado, rom_total, rom_pct = _leer_rom_real()
-
-    estres_activo = ahora < _estres_fin_ts
-    if estres_activo:
-        progreso = min(1.0, (ahora - _estres_inicio_ts) / 10.0)
-        # Curva de calentamiento bajo estrés computacional intensivo
-        temp_cpu = round(max(temp_base, 54.0) + progreso * 21.5, 1)
-        cpu_pct = round(min(99.0, max(cpu_pct, 88.0 + progreso * 10.5)), 1)
-        freq_mhz = max(freq_mhz, 1500)
-    else:
-        temp_cpu = round(temp_base, 1)
-
-    _historial_temp_soc.append((ahora, temp_cpu))
-    delta_temp = 0.0
-    if len(_historial_temp_soc) >= 2:
-        t_ant, temp_ant = _historial_temp_soc[0]
-        dt_seg = ahora - t_ant
-        if dt_seg >= 12.0:
-            dt_min = dt_seg / 60.0
-            delta_temp = round((temp_cpu - temp_ant) / dt_min, 1)
-        else:
-            delta_temp = 0.1
-    else:
-        delta_temp = 0.1
-
-    if estres_activo:
-        delta_temp = round(max(delta_temp, 2.5 + ((ahora - _estres_inicio_ts) * 0.2)), 1)
-    else:
-        delta_temp = max(-2.0, min(3.0, delta_temp))
-
-    # Inferencia del modelo predictivo en el borde (Vector X = [T_soc, dT/dt, CPU%, RAM%])
-    if estres_activo:
-        riesgo_temp = max(0.0, (temp_cpu - 52.0) * 2.2)
-        riesgo_grad = max(0.0, delta_temp * 4.0)
-        riesgo_cpu = max(0.0, (cpu_pct - 60.0) * 0.4)
-    else:
-        riesgo_temp = max(0.0, (temp_cpu - 60.0) * 2.0)
-        riesgo_grad = max(0.0, (delta_temp - 1.5) * 3.0) if delta_temp > 1.5 else 0.0
-        riesgo_cpu = max(0.0, (cpu_pct - 80.0) * 0.3)
-
-    riesgo_ram = max(0.0, (ram_pct - 85.0) * 0.3)
-    salud_pct = int(max(10, min(100, round(100.0 - (riesgo_temp + riesgo_grad + riesgo_cpu + riesgo_ram)))))
-
-    # Estados industriales calibrados para microprocesadores ARM:
-    if temp_cpu >= 74.0 or (salud_pct < 40 and temp_cpu >= 66.0):
-        estado = "CRITICO"
-        diagnostico = f"⚠️ CRÍTICO: Riesgo de Thermal Throttling ({temp_cpu:.1f}°C, {delta_temp:+.1f}°C/min) · Mitigación Activa"
-    elif temp_cpu >= 62.0 or (estres_activo and temp_cpu >= 56.0) or salud_pct < 75 or (delta_temp >= 2.5 and temp_cpu >= 55.0):
-        estado = "PRE-FALLA"
-        diagnostico = f"⚡ PRE-FALLA: Anomalía térmica detectada ({temp_cpu:.1f}°C, {delta_temp:+.1f}°C/min, CPU {cpu_pct:.0f}%)"
-    else:
-        estado = "OPTIMO"
-        diagnostico = f"✅ ÓPTIMO: Gateway Edge saludable ({temp_cpu:.1f}°C | RAM {ram_pct}% | ROM {rom_pct}%)"
-
-    latencia_ms = round((time.perf_counter() - t0) * 1000.0 + 0.45, 2)
-
-    datos_edge = {
-        "temp_cpu": temp_cpu,
-        "delta_temp": delta_temp,
-        "cpu_pct": cpu_pct,
-        "freq_mhz": freq_mhz,
-        "ram_usada_mb": ram_usada,
-        "ram_total_mb": ram_total,
-        "ram_pct": ram_pct,
-        "rom_usado_gb": rom_usado,
-        "rom_total_gb": rom_total,
-        "rom_pct": rom_pct,
-        "salud_pct": salud_pct,
-        "estado": estado,
-        "latencia_ms": latencia_ms,
-        "diagnostico": diagnostico,
-        "estres_activo": estres_activo,
-    }
-    ESTADO_PANTALLA["edge_ai"] = datos_edge
-    ESTADO_PANTALLA["mensaje_banner"] = diagnostico
-    return datos_edge
-
-def iniciar_prueba_estres_edge_ai(segundos=15):
-    """
-    Inicia una prueba de estrés computacional en el procesador para demostrar en vivo
-    cómo el modelo Edge AI predice el sobrecalentamiento y activa la alerta preventiva.
-    """
-    global _estres_inicio_ts, _estres_fin_ts, _estres_alerta_emitida
-    _estres_inicio_ts = time.time()
-    _estres_fin_ts = _estres_inicio_ts + segundos
-    _estres_alerta_emitida = False
-
-    def _carga_cpu_real():
-        global _estres_alerta_emitida
-        while time.time() < _estres_fin_ts:
-            # Carga aritmética real en la CPU durante intervalos breves
-            t_ciclo = time.time() + 0.35
-            acc = 0
-            while time.time() < t_ciclo:
-                acc += (1234567 * 7654321) % 97
-            time.sleep(0.1)
-            info = obtener_telemetria_edge_ai()
-            if not _estres_alerta_emitida and info["estado"] in ("PRE-FALLA", "CRITICO"):
-                _estres_alerta_emitida = True
-                msg_alerta = (
-                    f"Alerta de mantenimiento predictivo Edge AI. Se detectó una tasa de calentamiento "
-                    f"anómala de {info['delta_temp']:.1f} grados por minuto con temperatura en {info['temp_cpu']:.1f} grados. "
-                    f"Activando protocolo de mitigación térmica."
-                )
-                ESTADO_PANTALLA["ultima_respuesta"] = "⚠️ " + msg_alerta
-                threading.Thread(target=hablar_voz, args=(msg_alerta,), daemon=True).start()
-        # Al finalizar la prueba, informar retorno a estabilidad
-        obtener_telemetria_edge_ai()
-        ESTADO_PANTALLA["ultima_respuesta"] = "✅ Mitigación completada: Carga liberada y temperatura del procesador estabilizándose."
-
-    threading.Thread(target=_carga_cpu_real, daemon=True).start()
-
-# ==============================================================================
-# 🌐 MOTOR DE AUDITORÍA, TRÁFICO Y GESTIÓN DE RED (ARDUINO UNO Q - INTEGRADO)
+# 🌐 MOTOR DE TRÁFICO, RADAR LAN Y GESTIÓN DE RED (INTEGRADO)
 # ==============================================================================
 _red_lock = threading.Lock()
 _red_historial_rx = deque([0.0] * 35, maxlen=35)
@@ -1047,32 +803,11 @@ _red_historial_tx = deque([0.0] * 35, maxlen=35)
 _red_pings_hist = deque(maxlen=8)
 _red_alertas = deque(maxlen=15)
 _red_dispositivos_conocidos = set()
-_red_vigilados = set()
 _red_latencias_hosts = {}
 _red_escaneando_lock = threading.Lock()
 _red_pico_rx = 0.0
 _red_pico_tx = 0.0
 _red_conexiones_cache = ([], 0.0)
-_centinela_inicio_proceso_ts = time.time()
-_centinela_subred_actual = ""
-_centinela_inicio_subred_ts = 0.0
-_centinela_gateway_mac_base = {}
-_centinela_ip_mac_prev = {}
-_centinela_vigilados_activos_prev = set()
-_centinela_puertos_por_ip = {}
-_centinela_cooldown_amenaza = {}
-_centinela_prev_out_rsts = None
-_centinela_ult_ssh_log_ts = time.time()
-_centinela_auth_log_offset = None
-_centinela_fallos_ssh_ventana = deque(maxlen=120)
-
-def _puede_disparar_amenaza(clave, cooldown_seg=180.0):
-    ahora_am = time.time()
-    ult = _centinela_cooldown_amenaza.get(clave, 0.0)
-    if ahora_am - ult < cooldown_seg:
-        return False
-    _centinela_cooldown_amenaza[clave] = ahora_am
-    return True
 
 _OUI_FABRICANTES = {
     "14:B5:CD": "🤖 Placa Arduino UNO Q",
@@ -1452,79 +1187,23 @@ def escanear_red_lan_ahora(origen="auto"):
             except Exception:
                 pass
 
-        global _centinela_subred_actual, _centinela_inicio_subred_ts, _centinela_vigilados_activos_prev
-        ahora_scan_ts = time.time()
-        if subred_pref != _centinela_subred_actual:
-            _centinela_subred_actual = subred_pref
-            _centinela_inicio_subred_ts = ahora_scan_ts
-
-        en_aprendizaje_inicial = (
-            len(_red_dispositivos_conocidos) == 0
-            or (ahora_scan_ts - _centinela_inicio_subred_ts) < 90.0
-        )
         era_primer_escaneo = (len(_red_dispositivos_conocidos) == 0)
         lista_final = []
-        amenazas_reales = []
-
-        # 1. Detectar ARP Spoofing / Suplantación Man-in-the-Middle del Router (Gateway)
-        mac_gw_actual = mapa_arp.get(gateway, "")
-        if gateway and gateway != "--" and mac_gw_actual and mac_gw_actual not in ("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"):
-            clave_gw = (subred_pref, gateway)
-            mac_gw_base = _centinela_gateway_mac_base.get(clave_gw)
-            if not mac_gw_base:
-                _centinela_gateway_mac_base[clave_gw] = mac_gw_actual
-                mac_gw_base = mac_gw_actual
-            elif mac_gw_actual != mac_gw_base:
-                if _puede_disparar_amenaza(f"arp_gw|{gateway}|{mac_gw_actual}", 180.0):
-                    amenazas_reales.append((
-                        f"Cambio sospechoso de MAC en el Router ({mac_gw_base} → {mac_gw_actual})",
-                        gateway,
-                        mac_gw_actual,
-                        "SUPLANTACIÓN ARP / MITM",
-                    ))
 
         for ip_item, mac_item in mapa_arp.items():
             clave_id = f"{ip_item}|{mac_item}"
             es_nuevo = False
-            if not en_aprendizaje_inicial and clave_id not in _red_dispositivos_conocidos:
+            if not era_primer_escaneo and clave_id not in _red_dispositivos_conocidos:
                 es_nuevo = True
-                # Registro informativo silencioso en bitácora (sin disparar alarma roja por celulares/equipos normales)
                 _registrar_alerta_red(f"📡 Equipo conectado en red local: {ip_item} ({mac_item})")
             _red_dispositivos_conocidos.add(clave_id)
 
-            # Detectar si un host cambia su MAC para clonar la MAC del Router (ARP Poisoning activo)
-            mac_previa = _centinela_ip_mac_prev.get(ip_item)
-            if (
-                mac_previa
-                and mac_previa != mac_item
-                and mac_gw_actual
-                and ip_item not in (gateway, ip_local)
-                and mac_item == mac_gw_actual
-            ):
-                if _puede_disparar_amenaza(f"arp_clone|{ip_item}", 180.0):
-                    amenazas_reales.append((
-                        "Equipo en LAN clonó la dirección MAC del Router (posible intercepción MITM)",
-                        ip_item,
-                        mac_item,
-                        "SUPLANTACIÓN ARP / MITM",
-                    ))
-            _centinela_ip_mac_prev[ip_item] = mac_item
-
-            es_vigilado = (ip_item in _red_vigilados)
-            if es_vigilado and ip_item not in _centinela_vigilados_activos_prev:
-                if _puede_disparar_amenaza(f"watch_reconn|{ip_item}", 120.0):
-                    amenazas_reales.append((
-                        "Dispositivo marcado manualmente en vigilancia se conectó a la red",
-                        ip_item,
-                        mac_item,
-                        "DISPOSITIVO EN VIGILANCIA",
-                    ))
             lat_guardada = _red_latencias_hosts.get(ip_item, None)
             if ip_item == ip_local:
                 lat_guardada = 0
 
             tipo_eq = _clasificar_dispositivo_lan(ip_item, mac_item, ip_local, gateway)
-            prioridad = 0 if ip_item == gateway else (1 if ip_item == ip_local else (2 if es_vigilado else 3))
+            prioridad = 0 if ip_item == gateway else (1 if ip_item == ip_local else 2)
             ult_octeto = int(ip_item.split(".")[-1]) if ip_item.split(".")[-1].isdigit() else 999
 
             lista_final.append({
@@ -1534,12 +1213,9 @@ def escanear_red_lan_ahora(origen="auto"):
                 "es_local": (ip_item == ip_local),
                 "es_gateway": (ip_item == gateway or ip_item.endswith(".254") or ip_item.endswith(".1")),
                 "es_nuevo": es_nuevo,
-                "vigilado": es_vigilado,
                 "latencia_ms": lat_guardada,
                 "_ord": (prioridad, ult_octeto),
             })
-
-        _centinela_vigilados_activos_prev = {ip_k for ip_k in mapa_arp if ip_k in _red_vigilados}
 
         lista_final.sort(key=lambda d: d["_ord"])
         for d in lista_final:
@@ -1552,14 +1228,6 @@ def escanear_red_lan_ahora(origen="auto"):
 
         if era_primer_escaneo or origen == "manual":
             _registrar_alerta_red(f"📡 Escaneo LAN completado: {len(lista_final)} equipos activos en subred")
-
-        if amenazas_reales and ESTADO_PANTALLA["centinela"]["activo"]:
-            mot_a, ip_a, mac_a, tipo_a = amenazas_reales[0]
-            threading.Thread(
-                target=disparar_alerta_centinela,
-                args=(mot_a, ip_a, mac_a, False, tipo_a),
-                daemon=True,
-            ).start()
 
         return lista_final
     finally:
@@ -1596,27 +1264,6 @@ def ejecutar_diagnostico_rafaga_red():
     finally:
         ESTADO_PANTALLA["red_trafico"]["diagnostico_activo"] = False
 
-def alternar_vigilancia_ip(ip_obj):
-    """Marca o desmarca un dispositivo en vigilancia de seguridad dentro del gestor de red."""
-    ip_obj = str(ip_obj or "").strip()
-    if not ip_obj:
-        return False
-    if ip_obj in _red_vigilados:
-        _red_vigilados.remove(ip_obj)
-        _centinela_vigilados_activos_prev.discard(ip_obj)
-        _registrar_alerta_red(f"✅ Equipo {ip_obj} marcado como CONFIABLE")
-        estado_v = False
-    else:
-        _red_vigilados.add(ip_obj)
-        _centinela_vigilados_activos_prev.add(ip_obj)
-        _registrar_alerta_red(f"🛡️ Equipo {ip_obj} puesto EN VIGILANCIA de amenazas")
-        estado_v = True
-
-    for d in ESTADO_PANTALLA["red_trafico"]["dispositivos"]:
-        if d["ip"] == ip_obj:
-            d["vigilado"] = estado_v
-    return estado_v
-
 def generar_resumen_voz_red():
     """Construye una respuesta natural hablada con las métricas actuales de la red."""
     rt = ESTADO_PANTALLA["red_trafico"]
@@ -1629,10 +1276,9 @@ def generar_resumen_voz_red():
     )
 
 # ==============================================================================
-# 🚀 SUITE AVANZADA: CENTINELA IDS + SMART HOME LAN + SPEEDTEST REAL
+# 🚀 SUITE DE RED Y DOMÓTICA: SMART HOME LAN + SPEEDTEST REAL
 # ==============================================================================
 _CONFIG_SUITE = {
-    "centinela_activo": True,
     "smarthome_custom": [],
 }
 _lock_config_suite = threading.Lock()
@@ -1643,14 +1289,10 @@ def cargar_config_suite():
             try:
                 with open(ARCHIVO_CONFIG_SUITE, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                if isinstance(data, dict):
-                    if "centinela_activo" in data:
-                        _CONFIG_SUITE["centinela_activo"] = bool(data["centinela_activo"])
-                    if isinstance(data.get("smarthome_custom"), list):
-                        _CONFIG_SUITE["smarthome_custom"] = data["smarthome_custom"]
+                if isinstance(data, dict) and isinstance(data.get("smarthome_custom"), list):
+                    _CONFIG_SUITE["smarthome_custom"] = data["smarthome_custom"]
             except Exception:
                 pass
-        ESTADO_PANTALLA["centinela"]["activo"] = bool(_CONFIG_SUITE.get("centinela_activo", True))
 
 def guardar_config_suite():
     with _lock_config_suite:
@@ -1663,304 +1305,7 @@ def guardar_config_suite():
 cargar_config_suite()
 
 # ------------------------------------------------------------------------------
-# 1️⃣ MODO CENTINELA (ALARMA SONORA + PANTALLA ROJA + VOZ)
-# ------------------------------------------------------------------------------
-def sonar_sirena_centinela():
-    """Emite una sirena cibernética bitonal por el altavoz USB sin bloquear el sistema."""
-    if VOZ_DISPONIBLE:
-        try:
-            fs_s = 22050
-            segmentos = []
-            for f_tono in (920, 640, 960, 620, 1020):
-                dur = 0.22
-                t = np.linspace(0, dur, int(fs_s * dur), False)
-                env = np.hanning(len(t)) * 0.35 + 0.12
-                onda = (env * np.sin(2 * np.pi * f_tono * t)).astype(np.float32)
-                segmentos.append(onda)
-            audio_sirena = np.concatenate(segmentos)
-            sd.play(audio_sirena, samplerate=fs_s, device=dispositivo_bocina_id, blocking=True)
-            return
-        except Exception:
-            pass
-    for f_b in (920, 640, 960, 620):
-        beep_aviso(f_b, 180)
-
-def silenciar_alerta_centinela():
-    ESTADO_PANTALLA["centinela"]["alerta_roja"] = False
-    ESTADO_PANTALLA["centinela"]["alerta_expira_ts"] = 0.0
-    if VOZ_DISPONIBLE:
-        try:
-            sd.stop()
-        except Exception:
-            pass
-
-def alternar_modo_centinela(forzar_valor=None):
-    actual = bool(ESTADO_PANTALLA["centinela"]["activo"])
-    nuevo = (not actual) if forzar_valor is None else bool(forzar_valor)
-    ESTADO_PANTALLA["centinela"]["activo"] = nuevo
-    _CONFIG_SUITE["centinela_activo"] = nuevo
-    guardar_config_suite()
-    if not nuevo:
-        silenciar_alerta_centinela()
-    _registrar_alerta_red(f"🛡️ Modo Centinela {'ACTIVADO' if nuevo else 'PAUSADO'}")
-    return nuevo
-
-def disparar_alerta_centinela(motivo, ip_intruso="192.168.1.200", mac_intruso="DE:AD:BE:EF:99:01", es_simulacro=False, tipo_amenaza=""):
-    """Activa alerta roja en pantalla, sirena sonora y advertencia por voz ante amenazas reales o simulacros."""
-    ahora = time.time()
-    hora_txt = datetime.datetime.now().strftime("%H:%M:%S")
-    if es_simulacro:
-        pref = "SIMULACRO CENTINELA"
-        sub_titulo = "PRUEBA DE DEFENSA ACTIVA"
-    else:
-        pref = "ALERTA CENTINELA"
-        sub_titulo = tipo_amenaza.strip() if tipo_amenaza else "AMENAZA INTRUSIVA DETECTADA"
-    ESTADO_PANTALLA["centinela"]["alerta_id"] = int(ahora * 1000)
-    ESTADO_PANTALLA["centinela"]["alerta_roja"] = True
-    ESTADO_PANTALLA["centinela"]["alerta_expira_ts"] = 0.0
-    ESTADO_PANTALLA["centinela"]["alerta_titulo"] = f"🚨 {pref}: {sub_titulo}"
-    ESTADO_PANTALLA["centinela"]["alerta_detalle"] = f"{motivo} · IP: {ip_intruso} · MAC: {mac_intruso} ({hora_txt})"
-    ESTADO_PANTALLA["centinela"]["alerta_ip"] = ip_intruso
-    ESTADO_PANTALLA["centinela"]["alerta_mac"] = mac_intruso
-    ESTADO_PANTALLA["centinela"]["total_intrusos"] += 1
-
-    _registrar_alerta_red(f"🚨 [{pref} · {sub_titulo}] {ip_intruso} ({mac_intruso}) - {motivo}")
-
-    if es_simulacro:
-        msg_voz = f"Alerta de seguridad del sistema Centinela. Simulacro de intrusión activado. Dirección IP {ip_intruso}."
-    else:
-        msg_voz = f"Alerta de seguridad Centinela. Se detectó actividad peligrosa: {sub_titulo.lower()}. Origen IP {ip_intruso}."
-
-    ESTADO_PANTALLA["ultima_respuesta"] = f"🚨 {ESTADO_PANTALLA['centinela']['alerta_titulo']} — {ESTADO_PANTALLA['centinela']['alerta_detalle']}"
-
-    def _secuencia_sonora():
-        sonar_sirena_centinela()
-        if ESTADO_PANTALLA["centinela"]["alerta_roja"]:
-            hablar_voz(msg_voz, esperar=False)
-
-    threading.Thread(target=_secuencia_sonora, daemon=True).start()
-
-def _obtener_mac_conocida_de_ip(ip_buscar):
-    for d in ESTADO_PANTALLA["red_trafico"].get("dispositivos", []):
-        if d.get("ip") == ip_buscar and d.get("mac"):
-            return d["mac"]
-    return _centinela_ip_mac_prev.get(ip_buscar, "DESCONOCIDA")
-
-def _leer_tcp_out_rsts_linux():
-    if not ES_LINUX or not os.path.exists("/proc/net/snmp"):
-        return None
-    try:
-        hdr = None
-        with open("/proc/net/snmp", "r") as f:
-            for lin in f:
-                if lin.startswith("Tcp:"):
-                    cols = lin.strip().split()
-                    if hdr is None:
-                        hdr = cols
-                    else:
-                        if "OutRsts" in hdr:
-                            idx = hdr.index("OutRsts")
-                            if idx < len(cols):
-                                return int(cols[idx])
-                        break
-    except Exception:
-        pass
-    return None
-
-def auditar_amenazas_peligrosas_nodo():
-    """
-    Motor IDS de detección de intrusiones reales (sin falsos positivos por equipos domésticos):
-    - Escaneo hostil de puertos (Nmap / barrido TCP contra el nodo)
-    - Ataques de fuerza bruta SSH / acceso administrativo
-    - Inundación de conexiones TCP / SYN Flood (DoS)
-    - Conexiones entrantes a puertos críticos desde una IP marcada en Vigilancia
-    """
-    global _centinela_prev_out_rsts, _centinela_ult_ssh_log_ts, _centinela_auth_log_offset
-    if not ESTADO_PANTALLA["centinela"]["activo"]:
-        return
-
-    ahora = time.time()
-    ip_local = ESTADO_PANTALLA["red_trafico"].get("ip_local", "127.0.0.1")
-
-    # 1. Analizar tabla de sockets del kernel en busca de escaneo de puertos, SYN Flood o acceso de IP vigilada
-    ip_mas_puertos = ("", 0)
-    if ES_LINUX and os.path.exists("/proc/net/tcp"):
-        puertos_escucha = set()
-        filas_tcp = []
-        for ruta_tcp in ("/proc/net/tcp", "/proc/net/tcp6"):
-            if not os.path.exists(ruta_tcp):
-                continue
-            try:
-                with open(ruta_tcp, "r") as f:
-                    for linea in f.readlines()[1:]:
-                        cols = linea.strip().split()
-                        if len(cols) < 4:
-                            continue
-                        st_hex = cols[3].upper()
-                        loc_hex, loc_p_hex = cols[1].split(":")
-                        rem_hex, rem_p_hex = cols[2].split(":")
-                        loc_p = int(loc_p_hex, 16)
-                        rem_p = int(rem_p_hex, 16)
-                        if st_hex == "0A":
-                            puertos_escucha.add(loc_p)
-                            continue
-                        if len(rem_hex) == 8:
-                            rem_ip = socket.inet_ntoa(struct.pack("<L", int(rem_hex, 16)))
-                        elif len(rem_hex) == 32 and rem_hex.upper().startswith("0000000000000000FFFF0000"):
-                            rem_ip = socket.inet_ntoa(struct.pack("<L", int(rem_hex[24:], 16)))
-                        else:
-                            continue
-                        filas_tcp.append((st_hex, loc_p, rem_ip, rem_p))
-            except Exception:
-                pass
-
-        syn_recv_total = 0
-        entrantes_por_ip = {}
-        admin_por_ip = {}
-        for st_hex, loc_p, rem_ip, _ in filas_tcp:
-            if rem_ip in ("127.0.0.1", "0.0.0.0", ip_local) or rem_ip.startswith("127."):
-                continue
-            if st_hex == "03":
-                syn_recv_total += 1
-            if loc_p not in puertos_escucha:
-                continue
-
-            entrantes_por_ip[rem_ip] = entrantes_por_ip.get(rem_ip, 0) + 1
-            if loc_p in (22, 23, 3389):
-                admin_por_ip[rem_ip] = admin_por_ip.get(rem_ip, 0) + 1
-                if rem_ip in _red_vigilados and _puede_disparar_amenaza(f"watch_admin|{rem_ip}|{loc_p}", 120.0):
-                    disparar_alerta_centinela(
-                        f"Equipo bajo vigilancia abrió sesión hacia puerto crítico :{loc_p}",
-                        rem_ip,
-                        _obtener_mac_conocida_de_ip(rem_ip),
-                        es_simulacro=False,
-                        tipo_amenaza="INTRUSIÓN DE IP VIGILADA",
-                    )
-                    return
-
-            dq = _centinela_puertos_por_ip.get(rem_ip)
-            if dq is None:
-                dq = deque(maxlen=60)
-                _centinela_puertos_por_ip[rem_ip] = dq
-            dq.append((ahora, loc_p))
-            while dq and (ahora - dq[0][0]) > 20.0:
-                dq.popleft()
-            distintos = len({p for _, p in dq})
-            if distintos > ip_mas_puertos[1]:
-                ip_mas_puertos = (rem_ip, distintos)
-
-        # Escaneo a través de >= 5 puertos locales distintos en 20s
-        if ip_mas_puertos[1] >= 5 and _puede_disparar_amenaza(f"portscan|{ip_mas_puertos[0]}", 180.0):
-            ip_sc = ip_mas_puertos[0]
-            disparar_alerta_centinela(
-                f"Sondeo simultáneo a {ip_mas_puertos[1]} puertos del Arduino UNO Q",
-                ip_sc,
-                _obtener_mac_conocida_de_ip(ip_sc),
-                es_simulacro=False,
-                tipo_amenaza="ESCANEO DE PUERTOS HOSTIL",
-            )
-            return
-
-        # Fuerza bruta por ráfaga paralela de sockets a SSH/Telnet/RDP
-        for ip_adm, n_adm in admin_por_ip.items():
-            if n_adm >= 12 and _puede_disparar_amenaza(f"brutesock|{ip_adm}", 180.0):
-                disparar_alerta_centinela(
-                    f"Ráfaga paralela de {n_adm} conexiones contra acceso remoto (SSH/RDP)",
-                    ip_adm,
-                    _obtener_mac_conocida_de_ip(ip_adm),
-                    es_simulacro=False,
-                    tipo_amenaza="ATAQUE DE FUERZA BRUTA",
-                )
-                return
-
-        # Inundación DoS / SYN Flood
-        ip_top_dos = max(entrantes_por_ip.items(), key=lambda kv: kv[1])[0] if entrantes_por_ip else "Red Externa"
-        max_conns_ip = entrantes_por_ip.get(ip_top_dos, 0)
-        if (syn_recv_total >= 25 or max_conns_ip >= 60) and _puede_disparar_amenaza(f"dos|{ip_top_dos}", 180.0):
-            disparar_alerta_centinela(
-                f"Sobrecarga anómala de sockets entrantes (SYN_RECV={syn_recv_total}, Activas={max_conns_ip})",
-                ip_top_dos,
-                _obtener_mac_conocida_de_ip(ip_top_dos),
-                es_simulacro=False,
-                tipo_amenaza="ATAQUE DoS / INUNDACIÓN",
-            )
-            return
-
-    # 2. Detectar barrido Nmap sobre puertos cerrados mediante ráfaga súbita de TCP OutRsts en el kernel
-    cur_rsts = _leer_tcp_out_rsts_linux()
-    if cur_rsts is not None:
-        escaneo_propio = ESTADO_PANTALLA["speedtest"].get("corriendo", False) or ESTADO_PANTALLA["smarthome"].get("escaneando", False)
-        if _centinela_prev_out_rsts is not None and not escaneo_propio:
-            delta_rst = cur_rsts - _centinela_prev_out_rsts
-            if delta_rst >= 150 and _puede_disparar_amenaza("nmap_rst_burst", 180.0):
-                ip_susp = ip_mas_puertos[0] if ip_mas_puertos[0] else "Escáner en LAN"
-                mac_susp = _obtener_mac_conocida_de_ip(ip_susp) if ip_mas_puertos[0] else "BARRIDO-TCP"
-                disparar_alerta_centinela(
-                    f"Barrido masivo de puertos cerrados detectado ({delta_rst} sondas TCP rechazadas)",
-                    ip_susp,
-                    mac_susp,
-                    es_simulacro=False,
-                    tipo_amenaza="ESCANEO DE PUERTOS (NMAP)",
-                )
-                _centinela_prev_out_rsts = cur_rsts
-                return
-        _centinela_prev_out_rsts = cur_rsts
-
-    # 3. Auditar intentos fallidos NUEVOS de contraseña SSH en ventana móvil de 60s (sin alertar por 1-2 errores ni logs viejos)
-    if ES_LINUX and (ahora - _centinela_ult_ssh_log_ts) >= 15.0:
-        desde_epoch = int(_centinela_ult_ssh_log_ts)
-        _centinela_ult_ssh_log_ts = ahora
-        salida_ssh = ""
-        if os.path.isfile("/var/log/auth.log") and os.access("/var/log/auth.log", os.R_OK):
-            try:
-                tam_actual = os.path.getsize("/var/log/auth.log")
-                if _centinela_auth_log_offset is None or tam_actual < _centinela_auth_log_offset:
-                    _centinela_auth_log_offset = tam_actual
-                elif tam_actual > _centinela_auth_log_offset:
-                    with open("/var/log/auth.log", "rb") as fa:
-                        fa.seek(_centinela_auth_log_offset)
-                        salida_ssh = fa.read(65536).decode("utf-8", errors="ignore")
-                        _centinela_auth_log_offset = fa.tell()
-            except Exception:
-                pass
-        elif shutil.which("journalctl"):
-            try:
-                r_j = subprocess.run(
-                    ["journalctl", "-u", "ssh", "-u", "sshd", f"--since=@{desde_epoch}", "--no-pager", "-q"],
-                    capture_output=True, text=True, timeout=1.2
-                )
-                if r_j.returncode == 0:
-                    salida_ssh = r_j.stdout or ""
-            except Exception:
-                pass
-
-        if salida_ssh:
-            for lin_s in salida_ssh.splitlines():
-                if "Failed password" in lin_s or "Invalid user" in lin_s or "authentication failure" in lin_s:
-                    m_ip = re.search(r"(?:from|rhost=)\s*(\d+\.\d+\.\d+\.\d+)", lin_s)
-                    if m_ip:
-                        _centinela_fallos_ssh_ventana.append((ahora, m_ip.group(1)))
-
-        while _centinela_fallos_ssh_ventana and (ahora - _centinela_fallos_ssh_ventana[0][0]) > 60.0:
-            _centinela_fallos_ssh_ventana.popleft()
-
-        if _centinela_fallos_ssh_ventana:
-            fallos_por_ip = {}
-            for _, ip_f in _centinela_fallos_ssh_ventana:
-                fallos_por_ip[ip_f] = fallos_por_ip.get(ip_f, 0) + 1
-            for ip_atac, n_fallos in fallos_por_ip.items():
-                if n_fallos >= 5 and _puede_disparar_amenaza(f"ssh_bf|{ip_atac}", 180.0):
-                    disparar_alerta_centinela(
-                        f"Ataque de contraseñas SSH detectado ({n_fallos} intentos fallidos en 1 min)",
-                        ip_atac,
-                        _obtener_mac_conocida_de_ip(ip_atac),
-                        es_simulacro=False,
-                        tipo_amenaza="FUERZA BRUTA SSH",
-                    )
-                    return
-
-# ------------------------------------------------------------------------------
-# 4️⃣ CONTROL SMART HOME LAN (SMART TV ROKU/CAST, LUCES IOT KASA/SHELLY, WAKE-ON-LAN)
+# 1️⃣ CONTROL SMART HOME LAN (SMART TV ROKU/CAST, LUCES IOT KASA/SHELLY, WAKE-ON-LAN)
 # ------------------------------------------------------------------------------
 def _enviar_wol_magic_packet(mac_str):
     """Envía un paquete mágico Wake-on-LAN (UDP puerto 9) para encender PCs/Laptops en la red."""
@@ -3986,21 +3331,20 @@ def abrir_spotify_app(uri="spotify:", texto_busqueda=""):
 
 def ejecutar_accion_pc_y_musica(entrada):
     """
-    Detecta órdenes para Speedtest, Centinela, Smart Home LAN, Radar de red, Edge AI,
-    clima, hora, temporizadores, Spotify/YouTube y aplicaciones del sistema, respondiendo por voz.
+    Detecta órdenes para Speedtest, Smart Home LAN, Radar de red, clima, hora,
+    temporizadores, Spotify/YouTube y aplicaciones del sistema, respondiendo por voz.
     """
     global ultima_cancion_mostrada
     texto_limpio = entrada.strip()
     cmd = texto_limpio.lower().strip(".,¡!¿? ")
     cmd = re.sub(r"\s+", " ", cmd)
 
-    # 0.00A Suite: Speedtest, Centinela, Smart Home LAN y Radar de Red
+    # 0.00A Red, Speedtest, Hora y Smart Home LAN
     if any(w in cmd for w in [
         "cerrar trafico", "cerrar tráfico", "cierra el trafico", "cierra el tráfico",
         "cerrar gestor de red", "cerrar panel de red", "cerrar panel", "volver a androbot"
     ]):
         ESTADO_PANTALLA["red_trafico"]["cerrar_modal_ts"] = time.time()
-        silenciar_alerta_centinela()
         msg_cierre = "Volviendo a la pantalla principal de Androbot."
         ESTADO_PANTALLA["ultima_respuesta"] = "✨ " + msg_cierre
         hablar_voz(msg_cierre)
@@ -4015,37 +3359,6 @@ def ejecutar_accion_pc_y_musica(entrada):
         ESTADO_PANTALLA["ultima_respuesta"] = "⚡ " + msg_sp_ini
         hablar_voz(msg_sp_ini)
         threading.Thread(target=ejecutar_speedtest_real_mbps, args=(True,), daemon=True).start()
-        return True
-
-    if any(w in cmd for w in [
-        "silenciar alarma", "apagar alarma", "confirmar alerta", "descartar alerta",
-        "cerrar alerta", "cierra la alerta", "quitar alerta", "quita la alerta", "cerrar alarma"
-    ]):
-        silenciar_alerta_centinela()
-        ESTADO_PANTALLA["ultima_respuesta"] = "✅ Alerta Centinela silenciada y confirmada."
-        hablar_voz("Alerta Centinela silenciada.")
-        return True
-
-    if any(w in cmd for w in ["simular intruso", "probar alarma", "simulacro centinela", "probar centinela", "test de intruso"]):
-        threading.Thread(
-            target=disparar_alerta_centinela,
-            args=("Simulacro de auditoría de ciberseguridad activado", "192.168.1.249", "FA:KE:99:11:22:33", True),
-            daemon=True,
-        ).start()
-        return True
-
-    if any(w in cmd for w in ["activar modo centinela", "activa modo centinela", "prender centinela", "activar centinela"]):
-        alternar_modo_centinela(True)
-        msg_c = "Modo Centinela activado. Vigilaré cualquier intruso nuevo en tu red Wi-Fi."
-        ESTADO_PANTALLA["ultima_respuesta"] = "🛡️ " + msg_c
-        hablar_voz(msg_c)
-        return True
-
-    if any(w in cmd for w in ["desactivar modo centinela", "desactiva modo centinela", "pausar centinela", "apagar centinela"]):
-        alternar_modo_centinela(False)
-        msg_c = "Modo Centinela puesto en pausa."
-        ESTADO_PANTALLA["ultima_respuesta"] = "🛡️ " + msg_c
-        hablar_voz(msg_c)
         return True
 
     if cmd in {"hora", "hora actual", "mostrar hora", "muestra la hora", "que hora es", "qué hora es"}:
@@ -4086,7 +3399,7 @@ def ejecutar_accion_pc_y_musica(entrada):
         "checar el trafico", "checar el tráfico", "revisar trafico", "revisar tráfico",
         "monitor de red", "monitorear red", "estado de la red", "como esta la red", "cómo está la red",
         "escanear red", "escanea la red", "escanear la red", "quien esta en mi red", "quién está en mi red",
-        "dispositivos en la red", "dispositivos conectados", "ancho de banda", "velocidad de red", "intrusos en la red"
+        "dispositivos en la red", "dispositivos conectados", "ancho de banda", "velocidad de red"
     ]):
         ESTADO_PANTALLA["red_trafico"]["abrir_modal_ts"] = time.time()
         threading.Thread(target=escanear_red_lan_ahora, args=("manual",), daemon=True).start()
@@ -4096,54 +3409,6 @@ def ejecutar_accion_pc_y_musica(entrada):
             f"🌐 Red Activa ({rt['ip_local']}): Descarga {rt['rx_str']} | Subida {rt['tx_str']} | "
             f"Ping {rt['ping_ms'] if rt['ping_ms'] >= 0 else '--'} ms ({rt['calidad']}) | "
             f"{rt['num_dispositivos']} equipos en LAN"
-        )
-        hablar_voz(msg_voz)
-        return True
-
-    # 0.00 Monitoreo de Salud Edge AI, Temperatura Interna, RAM, ROM y Prueba de Estrés (Industria 4.0)
-    if any(w in cmd for w in [
-        "prueba de estres", "prueba de estrés", "iniciar prueba de estres", "iniciar prueba de estrés",
-        "inicia prueba de estres", "inicia prueba de estrés", "simular sobrecarga", "simular falla",
-        "test de estres", "test de estrés", "estres termico", "estrés térmico"
-    ]):
-        iniciar_prueba_estres_edge_ai(15)
-        msg_inicio = "Iniciando prueba de estrés en el procesador durante 15 segundos. Observa en el panel cómo el modelo Edge AI detecta la anomalía térmica en tiempo real."
-        ESTADO_PANTALLA["ultima_respuesta"] = "🔥 " + msg_inicio
-        hablar_voz(msg_inicio)
-        return True
-
-    if any(w in cmd for w in [
-        "detener prueba", "cancelar estres", "cancelar estrés", "detener estres", "enfriar sistema", "mitigar"
-    ]):
-        global _estres_fin_ts
-        _estres_fin_ts = 0.0
-        info = obtener_telemetria_edge_ai()
-        msg_fin = f"Prueba de estrés detenida. El procesador se encuentra a {info['temp_cpu']:.1f} grados con {info['salud_pct']} por ciento de salud."
-        ESTADO_PANTALLA["ultima_respuesta"] = "✅ " + msg_fin
-        hablar_voz(msg_fin)
-        return True
-
-    if any(w in cmd for w in [
-        "diagnostico del sistema", "diagnóstico del sistema", "diagnostico edge", "diagnóstico edge",
-        "especificaciones", "temperatura interna", "temperatura del arduino", "temperatura del procesador",
-        "temperatura cpu", "cuanta ram", "cuánta ram", "memoria ram", "almacenamiento", "cuanta rom",
-        "salud del sistema", "estado del arduino", "estado del nodo", "mantenimiento predictivo",
-        "monitoreo edge", "telemetria", "telemetría"
-    ]):
-        info = obtener_telemetria_edge_ai()
-        msg_voz = (
-            f"Diagnóstico Edge AI: Temperatura interna del procesador en {info['temp_cpu']:.1f} grados centígrados. "
-            f"Carga de CPU al {info['cpu_pct']:.0f} por ciento. "
-            f"Memoria RAM con {info['ram_usada_mb']} megabytes usados de {info['ram_total_mb']}, equivalente al {info['ram_pct']} por ciento. "
-            f"Almacenamiento interno con {info['rom_usado_gb']} gigabytes usados de {info['rom_total_gb']}. "
-            f"Estado del modelo predictivo: {info['estado']}, con {info['salud_pct']} por ciento de salud operativa."
-        )
-        ESTADO_PANTALLA["ultima_respuesta"] = (
-            f"📊 Telemetría Edge AI: CPU {info['temp_cpu']:.1f}°C ({info['delta_temp']:+.1f}°C/min) | "
-            f"Carga CPU: {info['cpu_pct']:.0f}% ({info['freq_mhz']} MHz) | "
-            f"RAM: {info['ram_usada_mb']}/{info['ram_total_mb']} MB ({info['ram_pct']}%) | "
-            f"ROM: {info['rom_usado_gb']}/{info['rom_total_gb']} GB ({info['rom_pct']}%) | "
-            f"Salud: {info['salud_pct']}% [{info['estado']}] (Inferencia: {info['latencia_ms']} ms)"
         )
         hablar_voz(msg_voz)
         return True
@@ -4959,75 +4224,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
   @keyframes pulseOrb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
   @keyframes speakOrb { 0% { transform: scale(0.96); } 100% { transform: scale(1.13); } }
   .estado-label { margin-top: 16px; font-size: 1.35rem; font-weight: 800; letter-spacing: 1px; color: #38bdf8; }
-  .edge-panel {
-    background: rgba(9, 13, 22, 0.85);
-    border: 1px solid #1e293b;
-    border-radius: 16px;
-    padding: 14px;
-    margin-top: 10px;
-  }
-  .edge-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-  .edge-title {
-    font-size: 0.82rem;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    color: #94a3b8;
-    text-transform: uppercase;
-  }
-  .edge-pill {
-    font-size: 0.78rem;
-    font-weight: 800;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.18);
-    color: #34d399;
-    border: 1px solid #10b981;
-  }
-  .edge-pill.PRE-FALLA {
-    background: rgba(245, 158, 11, 0.2);
-    color: #fbbf24;
-    border-color: #f59e0b;
-  }
-  .edge-pill.CRITICO {
-    background: rgba(239, 68, 68, 0.25);
-    color: #f87171;
-    border-color: #ef4444;
-    animation: pulseTimer 0.7s infinite alternate;
-  }
-  .edge-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .edge-card {
-    background: #0f172a;
-    border: 1px solid #1e293b;
-    border-radius: 12px;
-    padding: 10px 12px;
-  }
-  .edge-card-lbl {
-    font-size: 0.72rem;
-    color: #94a3b8;
-    font-weight: 700;
-    margin-bottom: 2px;
-  }
-  .edge-card-val {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: #f8fafc;
-    font-variant-numeric: tabular-nums;
-  }
-  .edge-card-sub {
-    font-size: 0.72rem;
-    color: #64748b;
-    margin-top: 2px;
-  }
-  .edge-bar-bg {
+  .net-bar-bg {
     width: 100%;
     height: 6px;
     background: #1e293b;
@@ -5035,32 +4232,11 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     overflow: hidden;
     margin-top: 6px;
   }
-  .edge-bar-fill {
+  .net-bar-fill {
     height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, #0ea5e9, #10b981);
     transition: width 0.35s ease, background 0.35s ease;
-  }
-  .edge-health-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 10px;
-    font-size: 0.78rem;
-    color: #cbd5e1;
-    font-weight: 700;
-  }
-  .edge-dictamen {
-    margin-top: 16px;
-    background: #06281e;
-    border: 2px solid #10b981;
-    border-radius: 14px;
-    padding: 14px 18px;
-    font-family: 'Consolas', 'Courier New', monospace;
-    color: #6ee7b7;
-    font-size: 1.25rem;
-    font-weight: 700;
-    box-shadow: inset 0 0 18px rgba(16,185,129,0.25);
   }
   .dialog-box {
     display: flex;
@@ -5351,7 +4527,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     vertical-align: middle;
   }
   .net-table tr:hover td { background: rgba(30, 41, 59, 0.45); }
-  .net-table tr.watched td { background: rgba(239, 68, 68, 0.1); }
   .net-tag {
     display: inline-block;
     padding: 3px 9px;
@@ -5392,8 +4567,8 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     border-bottom: 1px solid rgba(30, 41, 59, 0.65);
     font-size: 0.8rem;
   }
-  /* === SUITE AVANZADA: CENTINELA IDS, SMART HOME LAN Y SPEEDTEST === */
-  .sentinel-pill {
+  /* === SUITE DE RED Y DOMÓTICA: SMART HOME LAN Y SPEEDTEST === */
+  .sh-top-pill {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -5406,81 +4581,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     color: #6ee7b7;
     cursor: pointer;
     transition: all 0.2s;
-  }
-  .sentinel-pill.paused {
-    background: rgba(100, 116, 139, 0.2);
-    border-color: #64748b;
-    color: #cbd5e1;
-  }
-  .sentinel-pill.danger {
-    background: rgba(239, 68, 68, 0.32);
-    border-color: #ef4444;
-    color: #fecaca;
-  }
-  .sentinel-emergency-bar {
-    position: fixed;
-    top: 14px;
-    left: 0;
-    right: 0;
-    margin: 0 auto;
-    transform: none;
-    animation: none;
-    z-index: 2500;
-    width: min(1180px, 94vw);
-    box-sizing: border-box;
-    background: linear-gradient(90deg, rgba(127, 29, 29, 0.98), rgba(165, 28, 28, 0.98), rgba(127, 29, 29, 0.98));
-    border: 2px solid #f87171;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.65), 0 0 28px rgba(239, 68, 68, 0.55);
-    border-radius: 18px;
-    padding: 14px 20px;
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .sentinel-emergency-bar.active { display: flex; }
-  .sen-bar-btn {
-    background: #0f172a;
-    color: #f8fafc;
-    border: 1.5px solid #fca5a5;
-    padding: 9px 15px;
-    border-radius: 11px;
-    font-size: 0.88rem;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .sen-bar-btn:hover {
-    background: #1e293b;
-    border-color: #ffffff;
-  }
-  .sen-bar-btn.silence {
-    background: #ffffff;
-    color: #991b1b;
-    border-color: #ffffff;
-  }
-  .sen-bar-btn.silence:hover {
-    background: #fee2e2;
-  }
-  .sen-bar-close {
-    background: rgba(15, 23, 42, 0.9);
-    color: #ffffff;
-    border: 1.5px solid #fca5a5;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    font-size: 1.15rem;
-    font-weight: 900;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .sen-bar-close:hover {
-    background: #ef4444;
-    border-color: #ffffff;
   }
   .speedtest-drawer {
     background: linear-gradient(135deg, rgba(14, 22, 40, 0.96), rgba(30, 27, 75, 0.65));
@@ -5516,33 +4616,17 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-  <!-- BANNER ROJO DE EMERGENCIA MODO CENTINELA -->
-  <div id="sentinel-emergency-bar" class="sentinel-emergency-bar">
-    <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;">
-      <span style="font-size:2.1rem;flex-shrink:0;">🚨</span>
-      <div style="min-width:0;">
-        <div id="sen-bar-title" style="font-size:1.05rem;font-weight:900;color:#ffffff;letter-spacing:0.5px;">ALERTA DE INTRUSIÓN CENTINELA</div>
-        <div id="sen-bar-sub" style="font-size:0.88rem;color:#fecaca;font-weight:700;margin-top:2px;">Dispositivo no autorizado detectado</div>
-      </div>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-      <button type="button" class="sen-bar-btn" onclick="verIntrusoEnRadar()">🌐 Ver en Radar</button>
-      <button type="button" class="sen-bar-btn silence" onclick="cerrarAlertaCentinela()">🔕 Silenciar</button>
-      <button type="button" class="sen-bar-close" onclick="cerrarAlertaCentinela()" title="Cerrar alerta" aria-label="Cerrar alerta">✕</button>
-    </div>
-  </div>
-
   <header>
     <div class="brand">
       <img src="data:image/webp;base64,__AVATAR_B64__" style="width:44px;height:44px;border-radius:50%;border:2px solid #38bdf8;box-shadow:0 0 12px rgba(56,189,248,0.7);object-fit:cover;" alt="Androbot" />
       <div>
         <h1>ANDROBOT AI • ARDUINO UNO Q</h1>
-        <div style="color:var(--muted);font-size:0.95rem;">Sistema Autónomo de Voz, Edge AI, Ciberseguridad y Smart Home en Pantalla Grande</div>
+        <div style="color:var(--muted);font-size:0.95rem;">Asistente Autónomo de Voz Multilingüe, Red LAN, Smart Home y Spotify en Pantalla Grande</div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;">
-      <div id="sentinel-badge-top" class="sentinel-pill" onclick="abrirModalSuite()" title="Abrir Centro Centinela y Smart Home">
-        <span>🛡️</span> <span id="sentinel-top-txt">Centinela ON</span>
+      <div id="sh-badge-top" class="sh-top-pill" onclick="abrirModalSuite()" title="Abrir Centro de Control Smart Home LAN">
+        <span>🏠</span> <span id="sh-top-txt">Smart Home LAN</span>
       </div>
       <div id="net-badge-top" class="net-top-pill" onclick="abrirGestorRed()" title="Abrir Gestor de Tráfico y Speedtest">
         <span>🌐</span> <span id="net-top-txt">⬇ 0.0 KB/s · ⬆ 0.0 KB/s</span>
@@ -5553,13 +4637,13 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       <span id="badge-conn" class="badge">● MODO AUTÓNOMO ACTIVO</span>
       <div class="clock-box">
         <div id="reloj" class="clock-time">--:--:--</div>
-        <div id="cpu-audio-box" class="clock-sub">⚡ CPU -- °C | Audio USB Listo</div>
+        <div id="audio-status-box" class="clock-sub">🎵 Audio USB Listo</div>
       </div>
     </div>
   </header>
 
   <div class="grid-main">
-    <div class="card">
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center;">
       <div class="orb-container">
         <div id="avatar-stage" class="avatar-stage">
           <div class="ripple-ring r1"></div>
@@ -5590,49 +4674,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
           <div class="sw-bar b12"></div>
           <div class="sw-dot"></div>
           <div class="sw-line right"></div>
-        </div>
-      </div>
-
-      <div>
-        <div class="edge-panel">
-          <div class="edge-header">
-            <span class="edge-title">⚡ TELEMETRÍA EDGE AI (INDUSTRIA 4.0)</span>
-            <span id="edge-pill" class="edge-pill">● ÓPTIMO 97%</span>
-          </div>
-          <div class="edge-grid">
-            <div class="edge-card">
-              <div class="edge-card-lbl">🌡️ TEMP. INTERNA CPU</div>
-              <div id="ed-temp" class="edge-card-val">48.5 °C</div>
-              <div id="ed-delta" class="edge-card-sub">Gradiente: +0.1 °C/min</div>
-              <div class="edge-bar-bg"><div id="bar-temp" class="edge-bar-fill" style="width:45%;"></div></div>
-            </div>
-            <div class="edge-card">
-              <div class="edge-card-lbl">⚙️ CARGA CPU / RELOJ</div>
-              <div id="ed-cpu" class="edge-card-val">15%</div>
-              <div id="ed-freq" class="edge-card-sub">Reloj: 1200 MHz</div>
-              <div class="edge-bar-bg"><div id="bar-cpu" class="edge-bar-fill" style="width:15%;"></div></div>
-            </div>
-            <div class="edge-card">
-              <div class="edge-card-lbl">🧠 MEMORIA RAM</div>
-              <div id="ed-ram" class="edge-card-val">23%</div>
-              <div id="ed-ram-sub" class="edge-card-sub">450 / 1980 MB</div>
-              <div class="edge-bar-bg"><div id="bar-ram" class="edge-bar-fill" style="width:23%;"></div></div>
-            </div>
-            <div class="edge-card">
-              <div class="edge-card-lbl">💾 ROM / DISCO eMMC</div>
-              <div id="ed-rom" class="edge-card-val">28%</div>
-              <div id="ed-rom-sub" class="edge-card-sub">4.2 / 14.8 GB</div>
-              <div class="edge-bar-bg"><div id="bar-rom" class="edge-bar-fill" style="width:28%;"></div></div>
-            </div>
-          </div>
-          <div class="edge-health-row">
-            <span id="ed-salud-lbl">🛡️ Salud Predictiva: 97%</span>
-            <span id="ed-lat-lbl" style="color:#38bdf8;">⚡ Inferencia TinyML: 0.85 ms</span>
-          </div>
-        </div>
-        <div id="edge-dictamen-box" class="edge-dictamen" style="margin-top:10px;padding:11px 15px;font-size:1.05rem;">
-          <div style="font-size:0.74rem;opacity:0.75;margin-bottom:3px;">DICTAMEN DE MANTENIMIENTO PREDICTIVO (EDGE AI):</div>
-          <div id="edge-dictamen-txt">✅ ÓPTIMO: Nodo Edge operando estable</div>
         </div>
       </div>
     </div>
@@ -5674,10 +4715,8 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       <div>
         <div class="bubble-label">⚡ CONTROLES RÁPIDOS EN PANTALLA (O DILO CON TU VOZ):</div>
         <div class="controls-bar">
-          <button class="btn" style="border-color:#38bdf8;color:#7dd3fc;background:rgba(14,165,233,0.16);box-shadow:0 0 14px rgba(56,189,248,0.28);" onclick="abrirGestorRed()">🌐 Gestionar Tráfico</button>
-          <button class="btn" style="border-color:#34d399;color:#a7f3d0;background:rgba(16,185,129,0.15);" onclick="abrirModalSuite()">🛡️ Centinela & Smart Home</button>
-          <button class="btn" style="border-color:#10b981;color:#6ee7b7;" onclick="enviarCmd('diagnostico del sistema')">📊 Diagnóstico Edge AI</button>
-          <button class="btn" style="border-color:#f59e0b;color:#fcd34d;" onclick="enviarCmd('iniciar prueba de estres')">🔥 Prueba de Estrés IA</button>
+          <button class="btn" style="border-color:#38bdf8;color:#7dd3fc;background:rgba(14,165,233,0.16);box-shadow:0 0 14px rgba(56,189,248,0.28);" onclick="abrirGestorRed()">🌐 Tráfico & Speedtest</button>
+          <button class="btn" style="border-color:#34d399;color:#a7f3d0;background:rgba(16,185,129,0.15);" onclick="abrirModalSuite()">🏠 Smart Home LAN</button>
           <button class="btn" onclick="enviarCmd('pon musica')">🎵 Poner Música</button>
           <button class="btn" onclick="enviarCmd('¿Cómo está el clima?')">🌦️ ¿Qué clima hay?</button>
           <button class="btn" onclick="enviarCmd('temporizador de 30 segundos')">⏱️ Temporizador</button>
@@ -5691,12 +4730,12 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- MODAL INTERACTIVO: GESTOR DE TRÁFICO, SPEEDTEST Y AUDITORÍA DE RED -->
+  <!-- MODAL INTERACTIVO: GESTOR DE TRÁFICO, SPEEDTEST Y RADAR DE RED -->
   <div id="net-modal-overlay" class="net-modal-overlay" onclick="if(event.target===this)cerrarGestorRed()">
     <div class="net-modal">
       <div class="net-header">
         <div>
-          <div class="net-title">🌐 CENTRO DE GESTIÓN DE TRÁFICO, SPEEDTEST Y AUDITORÍA DE RED • ARDUINO UNO Q</div>
+          <div class="net-title">🌐 CENTRO DE GESTIÓN DE TRÁFICO, SPEEDTEST Y RADAR LAN • ARDUINO UNO Q</div>
           <div class="net-meta">
             <span>📍 IP Nodo: <b id="nm-ip">--</b></span>
             <span>•</span>
@@ -5711,7 +4750,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
           <button id="btn-net-scan" class="net-btn primary" onclick="ejecutarAccionRed('scan')">🔍 Escanear Red</button>
           <button id="btn-net-speedtest" class="net-btn purple" onclick="iniciarSpeedtestUI()">🚀 Speedtest Mbps</button>
           <button id="btn-net-diag" class="net-btn" onclick="ejecutarAccionRed('speedtest')">🏓 Test Ping</button>
-          <button class="net-btn" style="border-color:#f87171;color:#fca5a5;" onclick="ejecutarAccionSuite('drill_sentinel')">🚨 Simular Intruso</button>
           <button class="net-btn" onclick="ejecutarAccionRed('voice_report')">🗣️ Voz</button>
           <button class="net-btn close" onclick="cerrarGestorRed()">✕ Volver</button>
         </div>
@@ -5781,8 +4819,8 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
           </div>
           <div id="nm-ping-val" class="net-kpi-val" style="color:#34d399;">-- ms</div>
           <div id="nm-ping-sub" class="net-kpi-sub">Router: -- ms · Jitter: 0.0 ms</div>
-          <div class="edge-bar-bg" style="margin-top:12px;height:8px;">
-            <div id="nm-ping-bar" class="edge-bar-fill" style="width:20%;"></div>
+          <div class="net-bar-bg" style="margin-top:12px;height:8px;">
+            <div id="nm-ping-bar" class="net-bar-fill" style="width:20%;"></div>
           </div>
         </div>
 
@@ -5833,11 +4871,11 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
 
           <div class="net-box" style="flex:1;">
             <div class="net-box-hdr">
-              <span class="net-box-title">🛡️ Bitácora de Eventos y Seguridad LAN</span>
+              <span class="net-box-title">📋 Bitácora de Eventos de Red LAN</span>
               <button class="net-mini-btn" onclick="ejecutarAccionRed('clear_alerts')">🧹 Limpiar</button>
             </div>
             <div id="nm-alerts-list" class="net-scroll">
-              <div style="color:#64748b;font-size:0.82rem;padding:8px;">Sin alertas de intrusos registradas.</div>
+              <div style="color:#64748b;font-size:0.82rem;padding:8px;">Sin eventos de red registrados.</div>
             </div>
           </div>
         </div>
@@ -5845,51 +4883,30 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- MODAL INTERACTIVO 2: CENTINELA CIBERSEGURIDAD + SMART HOME LAN -->
+  <!-- MODAL INTERACTIVO 2: CONTROL SMART HOME LAN -->
   <div id="suite-modal-overlay" class="net-modal-overlay" onclick="if(event.target===this)cerrarModalSuite()">
     <div class="net-modal">
       <div class="net-header">
         <div>
-          <div class="net-title">🛡️ CENTRO CIBER-CENTINELA & CONTROL SMART HOME LAN</div>
+          <div class="net-title">🏠 CENTRO DE CONTROL SMART HOME LAN (SIN NUBE)</div>
           <div class="net-meta">
-            <span>🚨 Eventos de Intrusión: <b id="su-intrusos-cnt">0</b></span>
-            <span>•</span>
-            <span>🏠 Equipos Smart Home: <b id="su-sh-cnt">0</b></span>
+            <span>🏠 Equipos Smart Home detectados: <b id="su-sh-cnt">0</b></span>
           </div>
         </div>
         <div class="net-actions-top">
-          <button class="net-btn" style="border-color:#f87171;color:#fca5a5;background:rgba(239,68,68,0.16);" onclick="ejecutarAccionSuite('drill_sentinel')">🚨 Simulacro de Intruso</button>
           <button id="btn-sh-scan" class="net-btn primary" onclick="ejecutarAccionSuite('sh_scan')">🔍 Buscar TVs / IoT / PCs</button>
           <button class="net-btn close" onclick="cerrarModalSuite()">✕ Volver</button>
         </div>
       </div>
 
-      <div class="net-body" style="grid-template-columns: 0.9fr 1.35fr;">
-        <div class="net-right-col">
-          <!-- TARJETA 1: MODO CENTINELA -->
-          <div class="net-box" style="flex:1;">
-            <div class="net-box-hdr">
-              <span class="net-box-title">🛡️ 1. Modo Centinela (Defensa Activa Wi-Fi 24/7)</span>
-              <span id="sen-modal-tag" class="net-tag ok">● VIGILANDO</span>
-            </div>
-            <div style="font-size:0.86rem;color:#94a3b8;line-height:1.55;margin-bottom:14px;">
-              Ignora celulares y equipos domésticos normales; <b>solo dispara alarma</b> ante amenazas reales: <b>escaneo de puertos (Nmap)</b>, <b>fuerza bruta SSH</b>, <b>suplantación ARP (MITM)</b>, <b>ataques DoS</b> o actividad de una <b>IP marcada en Vigilancia</b>.
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="btn-sen-toggle" class="net-btn primary" style="flex:1;" onclick="ejecutarAccionSuite('toggle_sentinel')">🛡️ Centinela ACTIVO (Clic para Pausar)</button>
-              <button class="net-btn" onclick="cerrarAlertaCentinela()">🔕 Silenciar Alarma</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- COLUMNA DERECHA: CONTROL SMART HOME LAN -->
+      <div class="net-body" style="grid-template-columns: 1fr;">
         <div class="net-box">
           <div class="net-box-hdr">
-            <span class="net-box-title">🏠 2. Control Domótico Smart Home por Red Local (Sin Cables ni Relés)</span>
+            <span class="net-box-title">🏠 Control Domótico Smart Home por Red Local</span>
             <span id="sh-cmd-status" style="font-size:0.78rem;color:#34d399;font-weight:800;">Listo</span>
           </div>
           <div style="font-size:0.81rem;color:#94a3b8;margin-bottom:8px;">
-            Controla Smart TVs (Roku ECP / Samsung / LG), enchufes TP-Link Kasa, módulos Wi-Fi HTTP (ESP32/Shelly/Tasmota) y enciende PCs por <b>Wake-on-LAN</b>.
+            Controla Smart TVs (Google Cast / Roku ECP / Samsung / LG), enchufes TP-Link Kasa, módulos Wi-Fi HTTP (ESP32/Shelly/Tasmota) y enciende PCs por <b>Wake-on-LAN</b>.
           </div>
           <div id="sh-devs-list" class="net-scroll" style="margin-bottom:10px;">
             <div style="color:#64748b;font-size:0.85rem;padding:14px;text-align:center;">Pulsa <b>"🔍 Buscar TVs / IoT / PCs"</b> para descubrir tus dispositivos en la red.</div>
@@ -5939,59 +4956,9 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       }
       estadoActual = d;
       document.getElementById('reloj').textContent = d.hora;
-      const tempCpuTop = (d.edge_ai && typeof d.edge_ai.temp_cpu === 'number') ? d.edge_ai.temp_cpu.toFixed(1) : '--';
-      document.getElementById('cpu-audio-box').textContent = '⚡ CPU ' + tempCpuTop + ' °C  |  ' + (d.cancion || 'Audio USB Listo');
+      document.getElementById('audio-status-box').textContent = '🎵 ' + (d.cancion || 'Audio USB Listo');
       document.getElementById('txt-user').textContent = d.ultimo_usuario;
       document.getElementById('txt-ai').textContent = d.ultima_respuesta;
-      document.getElementById('edge-dictamen-txt').textContent = (d.edge_ai && d.edge_ai.diagnostico) ? d.edge_ai.diagnostico : d.mensaje_banner;
-
-      // 0. Actualizar Telemetría Edge AI (Industria 4.0)
-      if (d.edge_ai) {
-        const ea = d.edge_ai;
-        document.getElementById('ed-temp').textContent = ea.temp_cpu.toFixed(1) + ' °C';
-        const signo = ea.delta_temp >= 0 ? '+' : '';
-        document.getElementById('ed-delta').textContent = 'Gradiente: ' + signo + ea.delta_temp.toFixed(1) + ' °C/min';
-        document.getElementById('ed-cpu').textContent = ea.cpu_pct.toFixed(0) + '%';
-        document.getElementById('ed-freq').textContent = 'Reloj: ' + ea.freq_mhz + ' MHz';
-        document.getElementById('ed-ram').textContent = ea.ram_pct + '%';
-        document.getElementById('ed-ram-sub').textContent = ea.ram_usada_mb + ' / ' + ea.ram_total_mb + ' MB';
-        document.getElementById('ed-rom').textContent = ea.rom_pct + '%';
-        document.getElementById('ed-rom-sub').textContent = ea.rom_usado_gb + ' / ' + ea.rom_total_gb + ' GB';
-        document.getElementById('ed-salud-lbl').textContent = '🛡️ Salud Predictiva: ' + ea.salud_pct + '%';
-        document.getElementById('ed-lat-lbl').textContent = '⚡ Inferencia TinyML: ' + ea.latencia_ms + ' ms';
-
-        const pctTemp = Math.min(100, Math.max(10, ((ea.temp_cpu - 30) / 55) * 100));
-        const barTemp = document.getElementById('bar-temp');
-        barTemp.style.width = pctTemp + '%';
-        barTemp.style.background = ea.temp_cpu >= 70 ? '#ef4444' : (ea.temp_cpu >= 60 ? '#f59e0b' : 'linear-gradient(90deg, #0ea5e9, #10b981)');
-
-        const barCpu = document.getElementById('bar-cpu');
-        barCpu.style.width = Math.min(100, ea.cpu_pct) + '%';
-        barCpu.style.background = ea.cpu_pct >= 85 ? '#ef4444' : (ea.cpu_pct >= 65 ? '#f59e0b' : 'linear-gradient(90deg, #0ea5e9, #10b981)');
-
-        document.getElementById('bar-ram').style.width = Math.min(100, ea.ram_pct) + '%';
-        document.getElementById('bar-rom').style.width = Math.min(100, ea.rom_pct) + '%';
-
-        const pill = document.getElementById('edge-pill');
-        pill.className = 'edge-pill ' + ea.estado;
-        const iconoEst = ea.estado === 'CRITICO' ? '■ ' : (ea.estado === 'PRE-FALLA' ? '▲ ' : '● ');
-        pill.textContent = iconoEst + ea.estado + ' · ' + ea.salud_pct + '%';
-
-        const dictamenBox = document.getElementById('edge-dictamen-box');
-        if (ea.estado === 'CRITICO') {
-          dictamenBox.style.borderColor = '#ef4444';
-          dictamenBox.style.color = '#fca5a5';
-          dictamenBox.style.background = '#2a0a0e';
-        } else if (ea.estado === 'PRE-FALLA') {
-          dictamenBox.style.borderColor = '#f59e0b';
-          dictamenBox.style.color = '#fde68a';
-          dictamenBox.style.background = '#271c07';
-        } else {
-          dictamenBox.style.borderColor = '#10b981';
-          dictamenBox.style.color = '#6ee7b7';
-          dictamenBox.style.background = '#06281e';
-        }
-      }
 
       // 1. Actualizar Badge de Clima
       if (d.clima && d.clima.activo) {
@@ -6050,7 +5017,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
         actualizarVistaRed(d.red_trafico);
       }
 
-      // 5. Actualizar Suite (Centinela, Smart Home, Speedtest)
+      // 5. Actualizar Suite (Smart Home y Speedtest)
       actualizarVistaSuiteCompleta(d);
     } catch (e) {}
   }
@@ -6076,7 +5043,6 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
 
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
-      cerrarAlertaCentinela();
       cerrarGestorRed();
       cerrarModalSuite();
     }
@@ -6220,11 +5186,8 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
       const tbody = document.getElementById('nm-tbody-devs');
       if (rt.dispositivos && rt.dispositivos.length > 0) {
         tbody.innerHTML = rt.dispositivos.map(eq => {
-          const claseFila = eq.vigilado ? 'watched' : '';
           let tagHtml = '<span class="net-tag ok">● Activo</span>';
-          if (eq.vigilado) {
-            tagHtml = '<span class="net-tag alert">🛡️ En Vigilancia</span>';
-          } else if (eq.es_nuevo) {
+          if (eq.es_nuevo) {
             tagHtml = '<span class="net-tag warn">🆕 Nuevo</span>';
           }
           if (eq.latencia_ms !== null && eq.latencia_ms !== undefined) {
@@ -6232,13 +5195,11 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
             tagHtml += ' <span style="font-size:0.76rem;color:#7dd3fc;font-weight:800;margin-left:4px;">' + msTxt + '</span>';
           }
           const lblPing = (ipPingeando === eq.ip) ? '⏳...' : '🏓 Ping';
-          const lblVig = eq.vigilado ? '✅ Confiable' : '🛡️ Vigilar';
           const acciones = eq.es_local
-            ? '<span style="font-size:0.75rem;color:#64748b;font-weight:700;">Este Arduino</span>'
-            : `<button class="net-mini-btn" onclick="ejecutarAccionRed('ping_host','${eq.ip}')">${lblPing}</button>` +
-              `<button class="net-mini-btn" onclick="ejecutarAccionRed('toggle_watch','${eq.ip}')">${lblVig}</button>`;
+            ? '<span style="font-size:0.75rem;color:#64748b;font-weight:700;">Este Equipo</span>'
+            : `<button class="net-mini-btn" onclick="ejecutarAccionRed('ping_host','${eq.ip}')">${lblPing}</button>`;
 
-          return `<tr class="${claseFila}">
+          return `<tr>
             <td style="font-weight:800;color:#f1f5f9;">${eq.tipo}</td>
             <td style="font-weight:800;color:#38bdf8;font-family:monospace;font-size:0.92rem;">${eq.ip}</td>
             <td style="color:#94a3b8;font-family:monospace;font-size:0.82rem;">${eq.mac}</td>
@@ -6286,7 +5247,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
   }
 
   // =========================================================================
-  // SUITE AVANZADA: CENTINELA IDS + SMART HOME LAN + SPEEDTEST
+  // SUITE DE RED Y DOMÓTICA: SMART HOME LAN + SPEEDTEST
   // =========================================================================
   let ultSmartHomeModalTs = 0;
   let speedtestEstabaCorriendo = false;
@@ -6352,82 +5313,8 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     u.value = '';
   }
 
-  let ultimoAlertaIdCerrada = 0;
-  let alertaCentinelaIdActual = 0;
-
-  function cerrarAlertaCentinela() {
-    if (alertaCentinelaIdActual) {
-      ultimoAlertaIdCerrada = alertaCentinelaIdActual;
-    }
-    if (estadoActual && estadoActual.centinela) {
-      estadoActual.centinela.alerta_roja = false;
-    }
-    const emBar = document.getElementById('sentinel-emergency-bar');
-    if (emBar) emBar.classList.remove('active');
-    const topPill = document.getElementById('sentinel-badge-top');
-    const topTxt = document.getElementById('sentinel-top-txt');
-    if (topPill && topTxt) {
-      const activo = !(estadoActual && estadoActual.centinela && estadoActual.centinela.activo === false);
-      topPill.className = activo ? 'sentinel-pill' : 'sentinel-pill paused';
-      topTxt.textContent = activo ? 'Centinela ON' : 'Centinela PAUSA';
-    }
-    ejecutarAccionSuite('dismiss_sentinel');
-  }
-
-  function verIntrusoEnRadar() {
-    cerrarAlertaCentinela();
-    abrirGestorRed();
-  }
-
   function actualizarVistaSuiteCompleta(d) {
-    // 1. Modo Centinela (pastilla superior + barra roja de emergencia + modal)
-    if (d.centinela) {
-      const cen = d.centinela;
-      const topPill = document.getElementById('sentinel-badge-top');
-      const topTxt = document.getElementById('sentinel-top-txt');
-      const emBar = document.getElementById('sentinel-emergency-bar');
-      const idAlerta = Number(cen.alerta_id || 0);
-      const mostrarAlerta = !!(cen.alerta_roja && (!idAlerta || idAlerta !== ultimoAlertaIdCerrada));
-
-      if (mostrarAlerta) {
-        alertaCentinelaIdActual = idAlerta;
-        topPill.className = 'sentinel-pill danger';
-        topTxt.textContent = '🚨 INTRUSO DETECTADO';
-        emBar.classList.add('active');
-        const nuevoTitulo = cen.alerta_titulo || 'ALERTA CENTINELA';
-        const nuevoSub = cen.alerta_detalle || '';
-        const elTit = document.getElementById('sen-bar-title');
-        const elSub = document.getElementById('sen-bar-sub');
-        if (elTit.textContent !== nuevoTitulo) elTit.textContent = nuevoTitulo;
-        if (elSub.textContent !== nuevoSub) elSub.textContent = nuevoSub;
-      } else {
-        emBar.classList.remove('active');
-        if (cen.activo) {
-          topPill.className = 'sentinel-pill';
-          topTxt.textContent = 'Centinela ON';
-        } else {
-          topPill.className = 'sentinel-pill paused';
-          topTxt.textContent = 'Centinela PAUSA';
-        }
-      }
-
-      document.getElementById('su-intrusos-cnt').textContent = cen.total_intrusos || 0;
-      const btnSen = document.getElementById('btn-sen-toggle');
-      const tagSen = document.getElementById('sen-modal-tag');
-      if (cen.activo) {
-        btnSen.textContent = '🛡️ Centinela ACTIVO (Clic para Pausar)';
-        btnSen.className = 'net-btn primary';
-        tagSen.className = 'net-tag ok';
-        tagSen.textContent = '● VIGILANDO 24/7';
-      } else {
-        btnSen.textContent = '⏸️ Centinela en PAUSA (Clic para Activar)';
-        btnSen.className = 'net-btn';
-        tagSen.className = 'net-tag warn';
-        tagSen.textContent = '▲ PAUSADO';
-      }
-    }
-
-    // 2. Speedtest Real en Mbps (Velocímetro SVG animado)
+    // 1. Speedtest Real en Mbps (Velocímetro SVG animado)
     if (d.speedtest) {
       const sp = d.speedtest;
       if (sp.corriendo && !speedtestEstabaCorriendo) {
@@ -6523,7 +5410,7 @@ HTML_PANTALLA_GRANDE = """<!DOCTYPE html>
     }
   }
 
-  // Monitoreo continuo de telemetría Edge AI y Tráfico de Red
+  // Monitoreo continuo de Red LAN y Smart Home
 
   setInterval(actualizarEstado, 1000);
   actualizarEstado();
@@ -6544,10 +5431,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/api/status"):
-            if ESTADO_PANTALLA["centinela"]["alerta_roja"]:
-                exp_ts = ESTADO_PANTALLA["centinela"].get("alerta_expira_ts", 0.0)
-                if exp_ts > 0 and time.time() > exp_ts:
-                    ESTADO_PANTALLA["centinela"]["alerta_roja"] = False
             datos = dict(ESTADO_PANTALLA)
             datos["boot_id"] = _BOOT_ID_SERVIDOR
             datos["hora"] = datetime.datetime.now().strftime("%H:%M:%S")
@@ -6577,17 +5460,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
 
                 if accion == "run_speedtest":
                     threading.Thread(target=ejecutar_speedtest_real_mbps, args=(True,), daemon=True).start()
-                elif accion == "toggle_sentinel":
-                    resp_obj["activo"] = alternar_modo_centinela()
-                elif accion == "drill_sentinel":
-                    disparar_alerta_centinela(
-                        "Simulacro de intrusión activado desde el panel",
-                        "192.168.1.249",
-                        "DE:AD:C0:DE:99:01",
-                        es_simulacro=True,
-                    )
-                elif accion == "dismiss_sentinel":
-                    silenciar_alerta_centinela()
                 elif accion == "sh_scan":
                     threading.Thread(target=descubrir_equipos_smarthome, daemon=True).start()
                 elif accion == "sh_exec":
@@ -6632,8 +5504,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
                         if d_eq["ip"] == ip_param:
                             d_eq["latencia_ms"] = ms
                     resp_obj["ms"] = ms
-                elif accion == "toggle_watch" and ip_param:
-                    resp_obj["vigilado"] = alternar_vigilancia_ip(ip_param)
                 elif accion == "clear_alerts":
                     with _red_lock:
                         _red_alertas.clear()
@@ -6672,15 +5542,6 @@ class _ManejadorPantallaGrande(BaseHTTPRequestHandler):
         self.end_headers()
 
 def iniciar_pantalla_grande_hdmi(abrir_navegador=True):
-    def _loop_telemetria_edge():
-        while True:
-            try:
-                obtener_telemetria_edge_ai()
-            except Exception:
-                pass
-            time.sleep(2.2)
-    threading.Thread(target=_loop_telemetria_edge, daemon=True).start()
-
     def _loop_trafico_ancho_banda():
         global _red_pico_rx, _red_pico_tx
         ip_i, iface_i, gw_i, mac_i = _obtener_info_red_base()
@@ -6751,8 +5612,6 @@ def iniciar_pantalla_grande_hdmi(abrir_navegador=True):
                     if not smarthome_inicial_hecho:
                         smarthome_inicial_hecho = True
                         threading.Thread(target=descubrir_equipos_smarthome, daemon=True).start()
-
-                auditar_amenazas_peligrosas_nodo()
 
                 rt = ESTADO_PANTALLA["red_trafico"]
                 ms_ext = medir_ping_host_red("1.1.1.1", timeout_ms=950)
@@ -6899,7 +5758,7 @@ def main():
             "content": (
                 "Eres Androbot AI Agent, un asistente autónomo inteligente tipo Alexa corriendo en Arduino UNO Q "
                 "(o PC Windows/Linux) con pantalla grande HDMI, micrófono y bocina. "
-                "Cuentas con telemetría Edge AI (TinyML), Gestor de Tráfico y Speedtest Real en Mbps, Modo Centinela de Ciberseguridad, "
+                "Cuentas con Gestor de Tráfico, Radar LAN y Speedtest Real en Mbps, "
                 "Control Domótico Smart Home LAN, Spotify, clima, temporizadores y traducción multilingüe. "
                 "REGLA 1 (ASISTENTE VIRTUAL POR DEFECTO): Responde SIEMPRE hablando en lenguaje natural, amable, conciso e inteligente "
                 "(máximo 2 oraciones breves en español), ya que tu respuesta se leerá en voz alta por el altavoz. "
@@ -6989,7 +5848,7 @@ def main():
                 mostrar_menu()
                 continue
 
-            # 🎵 1. VERIFICAR SI ES COMANDO LOCAL (EDGE AI, RED, CENTINELA, SMART HOME, SPOTIFY, CLIMA, HORA, APPS)
+            # 🎵 1. VERIFICAR SI ES COMANDO LOCAL (RED, SPEEDTEST, SMART HOME, SPOTIFY, CLIMA, HORA, TEMPORIZADOR, APPS)
             if ejecutar_accion_pc_y_musica(entrada_trabajo):
                 continue
 

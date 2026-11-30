@@ -1,5 +1,5 @@
 # 🤖 ANDROBOT AI SUITE — ARDUINO UNO Q
-### Autonomous Edge AI Ecosystem, Hands-Free Multilingual Voice, Active Cybersecurity IDS, Zero-Cloud Local Domotics & HDMI Touch Dashboard
+### Autonomous Multilingual Voice Assistant, LAN Radar & Speedtest, Zero-Cloud Local Domotics & HDMI Touch Dashboard
 
 <div align="center">
 
@@ -19,24 +19,23 @@
 
 | Tipo de Documento | Archivo | Audiencia | Contenido Principal |
 | :--- | :--- | :--- | :--- |
-| **🌐 Guía Web Interactiva** | [**`docs/index.html`**](docs/index.html) | Estudiantes & Taller | Guía ejecutable con descargas directas, generador `.env`, filtro OS y checklist de 7 pruebas. |
+| **🌐 Guía Web Interactiva** | [**`docs/index.html`**](docs/index.html) | Estudiantes & Taller | Guía ejecutable con descargas directas, generador `.env`, filtro OS y checklist de 5 pruebas. |
 | **🧭 Manual de Replicación** | [**`MANUAL_REPLICACION_ANDROBOT_AI_SUITE.md`**](MANUAL_REPLICACION_ANDROBOT_AI_SUITE.md) | Replicadores & Guías | Paso a paso completo para clonar, configurar y validar el sistema en Arduino UNO Q o PC. |
 | **🛠️ Documentación Técnica** | [**`DOCUMENTACION_TECNICA.md`**](DOCUMENTACION_TECNICA.md) | Desarrolladores & Arquitectos | Arquitectura interna, código fuente, sockets LAN, esquemas JSON, `systemd` y análisis Big-O. |
 | **📋 Documentación Funcional** | [**`DOCUMENTACION_FUNCIONAL.md`**](DOCUMENTACION_FUNCIONAL.md) | Evaluadores & Clientes | Requisitos (RF/RNF), reglas de negocio, matriz de trazabilidad y Casos de Uso. |
 | **📖 Manual de Usuario** | [**`MANUAL_DE_USUARIO.md`**](MANUAL_DE_USUARIO.md) | Usuarios Finales & Operadores | Puesta en marcha rápida, recorrido por el Dashboard HDMI, catálogo de comandos de voz y FAQ. |
-| **🎓 Dossier Académico Integral** | [**`DOCUMENTACION.md`**](DOCUMENTACION.md) | Jurado Evaluador & Tesis | Dossier consolidado con modelado matemático Edge AI, benchmarking, STRIDE y guion de defensa. |
+| **🎓 Dossier Académico Integral** | [**`DOCUMENTACION.md`**](DOCUMENTACION.md) | Jurado Evaluador & Tesis | Dossier consolidado de arquitectura, benchmarking, buenas prácticas y guion de defensa. |
 
 ---
 
 ## 🌟 OVERVIEW
 
-**Androbot AI Suite** is an **Autonomous Edge AI Assistant & Network Security Station** engineered for the **Arduino UNO Q (Debian 12 ARM64)** as well as **Windows 10/11 and Linux PCs**:
+**Androbot AI Suite** is an **Autonomous Multilingual Voice Assistant, LAN Monitor & Local Domotics Station** engineered for the **Arduino UNO Q (Debian 12 ARM64)** as well as **Windows 10/11 and Linux PCs**:
 
 * **🎙️ Hands-Free Multilingual Voice Engine:** Hardware-efficient 16 kHz linear PCM Voice Activity Detection (VAD), ultra-fast Groq Whisper Large v3 Turbo speech-to-text, Groq LLM reasoning (`qwen/qwen3.8-27b` / `gpt-oss` with API key failover), and cascading multi-language TTS (`SAPI` / `edge-tts` / Google TTS / `espeak-ng` offline).
-* **⚡ Predictive Edge AI Telemetry (Industry 4.0):** Continuous internal SoC thermal, CPU, RAM, and storage health monitoring with a controlled 15-second stress test.
-* **🛡️ Active Sentinel IDS & LAN Radar:** Real-time Linux kernel socket auditing (`/proc/net/tcp`, `/proc/net/arp`, `/proc/net/snmp`, `auth.log`/`journalctl`), IEEE OUI device identification, and multi-threaded Cloudflare Edge Speedtest.
+* **📡 Real-Time LAN Radar, Traffic Monitor & Speedtest:** Live RX/TX throughput graphs (`/proc/net/dev` + `psutil`), local ARP device discovery with IEEE OUI vendor identification, on-demand host ping, and multi-threaded Cloudflare Edge Speedtest with animated SVG gauge.
 * **🏠 Zero-Cloud Local Domotics & Spotify Control:** Direct LAN control over Smart TVs (Google Cast v2, Roku ECP, Samsung/LG), TP-Link Kasa plugs, Wake-on-LAN PCs, custom HTTP IoT webhooks, and Spotify desktop/web playback (D-Bus MPRIS + X11 / Windows multimedia).
-* **🖥️ Interactive HDMI Dashboard (`:5001`):** Zero-framework Vanilla JS + HTML5 Canvas 60 FPS dark interface with real-time gauges, weather (`wttr.in`), digital timers, and voice/text input.
+* **🖥️ Interactive HDMI Dashboard (`:5001`):** Zero-framework Vanilla JS + HTML5 Canvas 60 FPS dark interface with real-time network charts, weather (`wttr.in`), current time, digital timers, and voice/text input.
 
 ---
 
@@ -51,20 +50,16 @@ graph TB
         LAN["📡 Local Network /24"]
     end
 
-    subgraph CORE_APP["🧠 Cognitive Edge Layer (agente_androbot.py — Debian ARM64 / Windows)"]
+    subgraph CORE_APP["🧠 Cognitive Layer (agente_androbot.py — Debian ARM64 / Windows)"]
         HTTP["Multithreaded HTTP Server (:5001) + Vanilla JS UI"]
         VOICE["VAD (16kHz PCM) + Whisper STT + Groq LLM + Multilingual TTS"]
-        EDGE["Predictive Edge AI Telemetry & Thermal Stress Engine"]
-        IDS["Sentinel IDS (Anti-PortScan / BruteForce / SYN Flood / Watchlist)"]
-        NET_RADAR["LAN /24 Radar + Cloudflare Edge Multi-Thread Speedtest"]
+        NET_RADAR["Traffic Monitor + LAN /24 Radar + Cloudflare Speedtest"]
         SMART["Zero-Cloud LAN Domotics (Google Cast v2 / Roku / Samsung / LG / Kasa / WoL)"]
         MEDIA["Spotify Controller (D-Bus MPRIS + X11 / Windows) + Weather + Timers"]
     end
 
     MIC --> VOICE --> SPK
     VOICE <--> HTTP
-    EDGE --> HTTP
-    LAN <--> IDS --> HTTP
     LAN <--> NET_RADAR --> HTTP
     LAN <--> SMART --> HTTP
     MEDIA --> HTTP
@@ -78,9 +73,8 @@ graph TB
 | Subsystem | Core Technology | Engineering Advantage |
 | :--- | :--- | :--- |
 | **🎙️ Hands-Free Voice** | Linear PCM VAD + Whisper Large v3 Turbo + Multilingual TTS | Automatic silence detection with cascading neural/offline synthesis |
-| **⚡ Predictive Edge AI** | `/sys/class/thermal`, `/proc/stat`, `/proc/meminfo`, `psutil` | Real-time thermal gradient ($\Delta T/\text{min}$), health index, and 15 s stress test |
-| **🛡️ Sentinel IDS** | Passive Linux kernel socket & log analyzer | Real-time acoustic siren & red-alert dashboard against Nmap, SSH brute force, and DoS |
-| **📡 LAN Radar** | `/proc/net/arp` + IEEE OUI vendor lookup | Instant local device mapping, latency ping, and manual IP Watchlist |
+| **📊 Traffic Monitor** | `/proc/net/dev` + `psutil` + HTML5 Canvas | Live RX/TX Mbps, peak rates, packet rate, and active TCP connections |
+| **📡 LAN Radar** | `/proc/net/arp` + IEEE OUI vendor lookup | Instant local device mapping and on-demand latency ping |
 | **🚀 Multi-Thread Speedtest** | Direct Cloudflare Edge CDN sockets (`stdlib`) | Live download/upload Mbps & jitter gauge without external CLI tools |
 | **🏠 Zero-Cloud Domotics** | Google Cast v2, Roku ECP, Samsung/LG, Kasa XOR, WoL, Webhooks | Direct local network control without external cloud dependencies |
 | **🎵 Spotify Desktop** | D-Bus MPRIS + X11 color fallback / Windows Win32 | Deterministic `spotify:track:<ID>` playback without Spotify Web API tokens |
@@ -94,7 +88,7 @@ graph TB
 androbot-ai-suite/
 ├── agente_androbot.py                     # Master Python orchestrator + embedded HDMI Dashboard (:5001)
 ├── app.yaml                               # Local application descriptor and port manifest (:5001)
-├── config_suite_unoq.json                 # Persistent configuration (Sentinel IDS, custom Smart Home webhooks)
+├── config_suite_unoq.json                 # Persistent configuration (custom Smart Home webhooks)
 ├── instalar_autonomo_unoq.sh              # Automated Linux ARM64 dependency & systemd daemon installer
 ├── requirements.txt                       # Tailored Python dependencies for ARM64 Linux and Windows
 ├── .env.example                           # Clean template for Groq API keys and HTTP port
@@ -165,11 +159,10 @@ Access the Cyberpunk Touch Dashboard locally or on your HDMI display:
 
 ---
 
-## 🛡️ CYBERSECURITY & ZERO-TRUST PRACTICES
+## 🔒 CREDENTIALS & REPOSITORY HYGIENE
 
 * **No Hardcoded Credentials:** API keys (`gsk_...`) are loaded exclusively from `.env` or environment variables.
 * **Clean `.gitignore`:** Secrets, logs, virtual environments, and local binaries remain excluded from source control.
-* **Autonomous Sentinel IDS:** Continuously inspects TCP sockets, SNMP reset bursts, and SSH authentication logs, triggering local siren + red emergency dashboard alerts on active threats.
 
 ---
 

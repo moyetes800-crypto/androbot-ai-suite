@@ -5,7 +5,7 @@
 
 **Producto:** Androbot AI Autonomous Suite  
 **Dirigido a:** Usuarios Finales, Operadores, Demostradores y Evaluadores  
-**Versión:** 2.0 — Guía Oficial de Usuario  
+**Versión:** 2.1 — Guía Oficial de Usuario  
 
 ---
 
@@ -17,7 +17,7 @@
 4. [Catálogo de Comandos de Voz por Escenario](#4-catálogo-de-comandos-de-voz-por-escenario)
 5. [Tutoriales Paso a Paso (Guías How-To)](#5-tutoriales-paso-a-paso-guías-how-to)
    - Tutorial 1: Cómo controlar tu Smart TV por voz
-   - Tutorial 2: Qué hacer ante una Alarma Roja del Modo Centinela
+   - Tutorial 2: Cómo revisar tu red LAN y medir la velocidad de Internet
    - Tutorial 3: Cómo usar Androbot sin conexión a Internet (Modo Offline)
 6. [Preguntas Frecuentes del Usuario (FAQ) y Solución Rápida](#6-preguntas-frecuentes-del-usuario-faq-y-solución-rápida)
 
@@ -27,10 +27,10 @@
 
 **Androbot** es tu asistente inteligente autónomo para casa, taller o laboratorio. A diferencia de un asistente comercial cerrado (como Alexa o Google Home), Androbot:
 
-* **No depende de Internet para tu red local:** Puede controlar tus Smart TVs, vigilar tu red Wi-Fi, medir telemetría interna y ejecutar temporizadores aunque se caiga el Internet.
+* **No depende de Internet para tu red local:** Puede controlar tus Smart TVs, enchufes Kasa, PCs por Wake-on-LAN, inspeccionar los equipos de tu red Wi-Fi y ejecutar temporizadores aunque se caiga el Internet.
 * **Habla múltiples idiomas:** Traduce y pronuncia frases en español, inglés, japonés, coreano, ruso, francés y más usando voces nativas.
-* **Es un guardián de tu red:** Cuenta con el **Modo Centinela**, un sistema de ciberseguridad que vigila las 24 horas que nadie escanee ni ataque tus dispositivos.
-* **Se conecta a tu monitor o tele:** Incluye una interfaz gráfica llamada *Pantalla Grande* (`:5001`) que muestra en vivo la música de Spotify, el clima, el velocímetro de Internet y la salud Edge AI del sistema.
+* **Monitorea tu red en tiempo real:** Incluye un **Gestor de Tráfico**, **Radar LAN** con detección de fabricantes y un **Speedtest real** en Mbps.
+* **Se conecta a tu monitor o tele:** Incluye una interfaz gráfica llamada *Pantalla Grande* (`:5001`) que muestra en vivo la música de Spotify, el clima, la hora, temporizadores, el velocímetro de Internet y el panel Smart Home.
 
 ---
 
@@ -68,25 +68,25 @@ El sistema proyecta en el monitor HDMI (`http://127.0.0.1:5001`) un panel intera
 
 ```text
 +-------------------------------------------------------------------------------+
-|  🤖 ANDROBOT AI • ARDUINO UNO Q     [🛡️ Centinela ON] [🌐 Tráfico] [🕒 14:32] |
+|  🤖 ANDROBOT AI • ARDUINO UNO Q     [🏠 Smart Home LAN] [🌐 Tráfico] [🕒 14:32] |
 +-----------------------+-------------------------------------------------------+
 | 🎙️ AVATAR Y VOZ       | ⏱️ TEMPORIZADOR / 🎵 REPRODUCTOR SPOTIFY              |
 | [ ESCUCHANDO... ]     | 🗣️ TÚ DIJISTE: "..."                                  |
 |                       | 🤖 ANDROBOT IA: "..."                                 |
-| ⚡ TELEMETRÍA EDGE AI |                                                       |
-| • Temp CPU:  48.2 °C  | ⚡ CONTROLES RÁPIDOS:                                 |
-| • Carga CPU: 12 %     | [🌐 Tráfico/Speedtest] [🛡️ Centinela & Smart Home]   |
-| • RAM / ROM: 23%/28%  | [📊 Diagnóstico Edge]  [🔥 Prueba de Estrés]         |
-| • Salud:     98 %     | [🎵 Poner Música] [🌦️ Clima] [⏱️ Timer] [🌐 Traducir] |
-| [✅ ÓPTIMO]           | [ Escribe una orden o pregunta...        ] [Enviar]   |
+| 🌦️ CLIMA EN VIVO      |                                                       |
+| • Temperatura actual  | ⚡ CONTROLES RÁPIDOS:                                 |
+| • Condición / Humedad | [🌐 Tráfico / Speedtest] [🏠 Smart Home LAN]          |
+|                       | [📡 Radar LAN]           [🚀 Speedtest Mbps]          |
+|                       | [🎵 Poner Música] [🌦️ Clima] [⏱️ Timer] [🌐 Traducir] |
+|                       | [ Escribe una orden o pregunta...        ] [Enviar]   |
 +-----------------------+-------------------------------------------------------+
 ```
 
 * **Tarjeta de Voz y Avatar:** Muestra en tiempo real si está escuchando, procesando o hablando.
-* **Telemetría Edge AI:** Muestra la temperatura interna del procesador, carga CPU, RAM, disco y dictamen predictivo.
 * **Gestor de Tráfico y Velocímetro:** Mide descarga, subida y latencia en Mbps y lista todos los dispositivos en tu red LAN.
-* **Centinela & Smart Home:** Controla la vigilancia IDS de red y tus televisores/enchufes/PCs locales.
+* **Smart Home LAN:** Descubre y controla tus televisores, enchufes Kasa, PCs Wake-on-LAN y webhooks HTTP locales sin depender de la nube.
 * **Reproductor Spotify:** Muestra la canción sonando y controles rápidos de reproducción.
+* **Clima, Hora y Temporizador:** Muestra pronóstico exterior en vivo, reloj digital y cuenta regresiva con aviso sonoro.
 
 ---
 
@@ -94,12 +94,9 @@ El sistema proyecta en el monitor HDMI (`http://127.0.0.1:5001`) un panel intera
 
 > **💡 Consejo de uso:** Habla con naturalidad hacia el micrófono. Puedes anteponer *"Oye Androbot"* o *"Alexa"*, o decir la orden directamente.
 
-### 🧠 1. Edge AI, Clima, Hora y Temporizadores
+### 🕒 1. Clima, Hora y Temporizadores
 | Lo que puedes decir | Lo que hace Androbot |
 | :--- | :--- |
-| *"Diagnóstico del sistema"* | Revisa temperatura interna CPU, carga, RAM, disco y salud predictiva. |
-| *"Inicia prueba de estrés"* | Ejecuta una prueba controlada de 15 s para demostrar alerta térmica Edge AI. |
-| *"Detener prueba"* | Detiene la prueba de estrés inmediatamente. |
 | *"¿Cómo está el clima hoy?"* | Consulta temperatura exterior, humedad y pronóstico en tiempo real. |
 | *"¿Qué hora es?"* | Anuncia la hora actual por voz. |
 | *"Pon un temporizador de 3 minutos"* | Inicia una cuenta regresiva en pantalla con aviso sonoro al terminar. |
@@ -119,14 +116,13 @@ El sistema proyecta en el monitor HDMI (`http://127.0.0.1:5001`) un panel intera
 
 ---
 
-### 🛡️ 3. Ciberseguridad y Red Local
+### 📡 3. Red Local y Speedtest
 | Lo que puedes decir | Lo que hace Androbot |
 | :--- | :--- |
-| *"¿Quién está en mi red?"* o *"Checar tráfico"* | Abre el radar LAN y anuncia cuántos equipos están conectados. |
-| *"Haz una prueba de velocidad"* o *"Speedtest"* | Mide tus Mbps reales de descarga, subida y latencia. |
-| *"Activar modo centinela"* / *"Pausar centinela"* | Enciende o pausa la vigilancia contra ataques e intrusos. |
-| *"Simular intruso"* o *"Probar alarma"* | Activa la sirena de prueba y la barra roja de emergencia. |
-| *"Silenciar alarma"* o *"Confirmar alerta"* | Apaga la sirena y limpia la alerta roja. |
+| *"¿Quién está en mi red?"* o *"Checar tráfico"* | Abre el Monitor de Red / Radar LAN y anuncia cuántos equipos están conectados. |
+| *"Estado de la red"* | Reporta la actividad actual RX/TX y los equipos visibles en tu red local. |
+| *"Haz una prueba de velocidad"* o *"Speedtest"* | Mide tus Mbps reales de descarga, subida y latencia contra Cloudflare Edge. |
+| *"Volver a Androbot"* | Cierra el modal abierto y regresa a la vista principal del Dashboard. |
 
 ---
 
@@ -145,25 +141,23 @@ El sistema proyecta en el monitor HDMI (`http://127.0.0.1:5001`) un panel intera
 
 ### 📺 Tutorial 1: Cómo controlar tu Smart TV por voz
 1. Asegúrate de que tu Smart TV (Google TV, Chromecast, Roku, Samsung o LG) esté conectada a la **misma red Wi-Fi** que Androbot.
-2. Haz clic en **🛡️ Centinela & Smart Home** en el Dashboard.
+2. Haz clic en **🏠 Smart Home LAN** en el Dashboard.
 3. Presiona **🔍 Buscar TVs / IoT / PCs**: Androbot descubrirá los equipos en tu red local.
 4. Usa los botones en pantalla o di: *"Oye Androbot, abre YouTube en la tele"*.
 
 ---
 
-### 🚨 Tutorial 2: Qué hacer ante una Alarma Roja del Modo Centinela
-1. Si alguien en tu red ejecuta un escaneo de puertos (Nmap), fuerza bruta SSH o inundación DoS, aparecerá la **barra roja de emergencia** en pantalla y sonará la sirena bitonal por la bocina.
-2. En el banner verás la **dirección IP atacante**, la dirección MAC y el tipo de amenaza.
-3. Para silenciar la alarma:
-   * Di en voz alta: *"Silenciar alarma"* o *"Confirmar alerta"*.
-   * O haz clic en **🔕 Silenciar** en la barra superior.
+### 📡 Tutorial 2: Cómo revisar tu red LAN y medir la velocidad de Internet
+1. Haz clic en **🌐 Tráfico / Speedtest** en el Dashboard (o di *"¿Quién está en mi red?"*).
+2. En el modal verás en tiempo real la gráfica de tráfico RX/TX, la lista de dispositivos conectados en tu LAN con su fabricante y un botón para hacer ping individual a cualquier equipo.
+3. Pulsa **🚀 Iniciar Speedtest Real** (o di *"Haz una prueba de velocidad"*) para medir descarga, subida en Mbps, ping y jitter en el velocímetro animado.
 
 ---
 
 ### 🌐 Tutorial 3: Cómo usar Androbot sin conexión a Internet (Modo Offline)
 Si cae el enlace de Internet:
 1. **Androbot NO se bloquea:** Sigue funcionando en tu red local.
-2. Permanecen activos el **Dashboard `:5001`**, la **Telemetría Edge AI**, el **Radar LAN**, el **Modo Centinela**, la **Domótica LAN** (Smart TVs, Kasa, Wake-on-LAN), los **temporizadores**, la **hora** y la **síntesis de voz offline (`espeak-ng`)**.
+2. Permanecen activos el **Dashboard `:5001`**, el **Monitor de Tráfico**, el **Radar LAN**, la **Domótica LAN** (Smart TVs, Kasa, Wake-on-LAN), los **temporizadores**, la **hora** y la **síntesis de voz offline (`espeak-ng`)**.
 3. Solo las consultas en la nube (Groq LLM/Whisper, clima `wttr.in` y Speedtest) quedan en pausa hasta recuperar Internet.
 
 ---

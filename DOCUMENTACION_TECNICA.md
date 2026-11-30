@@ -23,7 +23,7 @@
 
 ## 1. ARQUITECTURA DEL SISTEMA
 
-Androbot AI Suite consolida todos sus servicios en un orquestador multihilo portable (`agente_androbot.py`, 7,024 líneas) con 5 hilos de fondo dedicados y un servidor HTTP embebido:
+Androbot AI Suite consolida todos sus servicios en un orquestador multihilo portable (`agente_androbot.py`, 5,883 líneas) con 4 hilos de fondo dedicados y un servidor HTTP embebido:
 
 ```mermaid
 graph TB
@@ -39,8 +39,7 @@ graph TB
         VAD["Motor VAD + Anti-Eco"]
         GROQ_POOL["Pool de Inferencia Groq (Whisper + Qwen 3.8 / GPT-OSS)"]
         TTS_CORE["Motor TTS Multilingüe (SAPI / edge-tts / Google / espeak-ng)"]
-        EDGE_CORE["Telemetría Edge AI + Estrés Térmico"]
-        IDS_CORE["Centinela IDS (/proc/net/tcp, /proc/net/snmp, auth.log)"]
+        NET_CORE["Monitor de Tráfico + Radar LAN (/proc/net/dev, /proc/net/arp, psutil)"]
         SPEED_CORE["Speedtest Concurrente (Cloudflare Edge)"]
         DOMO_CORE["Domótica LAN (CastV2, Roku ECP, Samsung/LG, Kasa XOR, WoL)"]
         SPOTIFY_CORE["Spotify Controller (D-Bus MPRIS + X11 / Win32)"]
@@ -48,8 +47,7 @@ graph TB
     end
 
     MIC --> VAD --> GROQ_POOL --> TTS_CORE --> SPK
-    EDGE_CORE --> STATE_MGR
-    LAN <--> IDS_CORE --> STATE_MGR
+    LAN <--> NET_CORE --> STATE_MGR
     LAN <--> SPEED_CORE --> STATE_MGR
     LAN <--> DOMO_CORE --> STATE_MGR
     SPOTIFY_CORE --> STATE_MGR
@@ -64,7 +62,7 @@ graph TB
 | :--- | :---: | :--- |
 | Arduino UNO Q (Debian 12 ARM64) o PC Windows/Linux | 5.0 V DC (USB-C 3A en UNO Q) | Ejecución del agente Python, IA, red y Dashboard `:5001`. |
 | Micrófono USB (o integrado en laptop) | 5.0 V | Captura acústica PCM 16 kHz para VAD + Whisper STT. |
-| Bocina / DAC USB (o integrados en laptop) | 5.0 V | Síntesis de voz multilingüe, sirena Centinela y Spotify. |
+| Bocina / DAC USB (o integrados en laptop) | 5.0 V | Síntesis de voz multilingüe, avisos de temporizador y Spotify. |
 | Monitor / TV HDMI | — | Visualización del Dashboard Pantalla Grande en `:5001`. |
 
 > **Recomendación de alimentación (UNO Q):** Usar fuente **5.0 V @ 3.0 A (15 W)** en el Hub USB-C para evitar caídas de voltaje durante picos de audio, Wi-Fi y renderizado HDMI.
@@ -80,24 +78,17 @@ graph TB
 * **VAD (`escuchar_microfono()`):** Captura 16 kHz mono int16 en bloques de `100 ms`, calibra ruido base (`umbral = max(ruido_base * 2.5, 850.0)`), mantiene pre-buffer de 300 ms, corta tras `1.1 s` de silencio y envía el WAV en memoria (`io.BytesIO`) a `whisper-large-v3-turbo`.
 * **TTS Multilingüe (`_segmentar_texto_multilingue()` + `_sintetizar_segmento()`):** Detecta rangos Unicode de japonés, coreano, ruso y traducciones al inglés para pronunciar cada segmento en su idioma nativo usando en cascada Windows SAPI, `edge-tts`, Google Translate TTS y `espeak-ng` offline.
 
-### 3.3 Telemetría Predictiva Edge AI (`obtener_telemetria_edge_ai()`)
-Lee `/sys/class/thermal/thermal_zone0/temp`, `/proc/stat`, `/proc/meminfo` y `shutil.disk_usage("/")` (con respaldo `psutil`), calcula el gradiente térmico $\Delta T/\text{min}$ sobre una ventana móvil de 30 muestras y clasifica el nodo en `OPTIMO`, `PRE-FALLA` o `CRITICO`.
+### 3.3 Monitor de Tráfico y Radar LAN (`_loop_trafico_ancho_banda()` / `escanear_red_lan_ahora()`)
+* Lee contadores de red directamente de `/proc/net/dev` (respaldo multiplataforma vía `psutil.net_io_counters()`), calcula RX/TX en Mbps, picos, paquetes/s y conexiones TCP activas (`/proc/net/tcp`).
+* Descubre dispositivos locales leyendo `/proc/net/arp` (Linux) o `arp -a` (Windows), identifica fabricantes por prefijo MAC (IEEE OUI) y ejecuta ping bajo demanda a cualquier equipo.
 
-### 3.4 Modo Centinela (IDS de Red Local)
-`auditar_amenazas_peligrosas_nodo()` inspecciona pasivamente `/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp` y `/var/log/auth.log` (`journalctl -u ssh`):
-* Escaneo hostil: $\ge 5$ puertos locales en escucha desde una misma IP en 20 s.
-* Barrido Nmap a puertos cerrados: incremento $\ge 150$ `TCP OutRsts`.
-* Fuerza bruta SSH/RDP: $\ge 12$ sockets paralelos o $\ge 5$ intentos fallidos en 60 s.
-* SYN Flood / DoS: $\ge 25$ sockets `SYN_RECV` o $\ge 60$ conexiones entrantes desde una IP.
-* IP en Watchlist accediendo a puertos críticos `:22`, `:23` o `:3389`.
-
-### 3.5 Speedtest Concurrente contra Cloudflare Edge
+### 3.4 Speedtest Concurrente contra Cloudflare Edge
 `ejecutar_speedtest_real_mbps()` usa `urllib.request`, `ssl.create_default_context()` y `threading`:
 1. Ping y jitter (3 sondas a `/__down?bytes=0`).
 2. Descarga con 3 hilos paralelos durante `4.2 s` leyendo chunks de 64 KB.
 3. Subida con 2 hilos paralelos durante `3.0 s` enviando bloques de 256 KB.
 
-### 3.6 Domótica Local sin Nube (`stdlib`)
+### 3.5 Domótica Local sin Nube (`stdlib`)
 * **mDNS / SSDP:** Descubrimiento multicast (`:5353` / `:1900`) + barrido paralelo `/24`.
 * **Google Cast v2 (`:8009` TLS):** Empaquetado Protobuf manual (`_pb_varint`, `_empaquetar_cast_msg`); App ID YouTube `233637DE`.
 * **Roku ECP (`:8060` HTTP):** Comandos `Power`, `Home`, `VolumeUp/Down`, `Play`, `/launch/837`.
@@ -105,7 +96,7 @@ Lee `/sys/class/thermal/thermal_zone0/temp`, `/proc/stat`, `/proc/meminfo` y `sh
 * **TP-Link Kasa (`:9999` TCP):** Cifrado JSON XOR Autokey con semilla `0xAB`.
 * **Wake-on-LAN (`:9` UDP):** Magic Packet broadcast de 102 bytes (`6×0xFF + 16×MAC`).
 
-### 3.7 Control de Spotify Desktop / Web
+### 3.6 Control de Spotify Desktop / Web
 * `_resolver_track_spotify()` resuelve el ID determinista de 22 caracteres (`spotify:track:<ID>`).
 * En Linux prioriza D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11.so.6` + `libXtst.so.6` buscando el botón `#1ED760`). En Windows usa teclas multimedia Win32 + `PIL.ImageGrab`.
 
@@ -116,7 +107,6 @@ Lee `/sys/class/thermal/thermal_zone0/temp`, `/proc/stat`, `/proc/meminfo` y `sh
 ### 4.1 Configuración Persistente (`config_suite_unoq.json`)
 ```json
 {
-  "centinela_activo": true,
   "smarthome_custom": []
 }
 ```
@@ -124,15 +114,16 @@ Lee `/sys/class/thermal/thermal_zone0/temp`, `/proc/stat`, `/proc/meminfo` y `sh
 ### 4.2 Estado en Tiempo Real (`GET /api/status`)
 ```json
 {
+  "boot_id": "1730000000",
   "estado_voz": "ESCUCHANDO",
   "ultimo_usuario": "Orden del usuario",
   "ultima_respuesta": "Respuesta verbal generada",
-  "mensaje_banner": "✅ ÓPTIMO: Gateway Edge saludable",
+  "hora": "14:32:10",
   "cancion": "",
+  "musica_player": { "activo": false, "titulo": "", "artista": "" },
   "clima": { "activo": true, "ciudad": "Villa Guerrero", "temp": "22", "desc": "Despejado", "hum": "45", "icono": "☀️" },
   "temporizador": { "activo": false, "segundos_restantes": 0, "total": 0, "etiqueta": "" },
-  "edge_ai": { "temp_cpu": 48.5, "delta_temp": 0.1, "cpu_pct": 15.0, "freq_mhz": 1200, "ram_pct": 23, "rom_pct": 28, "salud_pct": 97, "estado": "OPTIMO" },
-  "centinela": { "activo": true, "alerta_roja": false, "total_intrusos": 0 },
+  "red_trafico": { "rx_mbps": 0.42, "tx_mbps": 0.11, "ping_ms": 18, "equipos": [] },
   "smarthome": { "escaneando": false, "equipos": [] },
   "speedtest": { "corriendo": false, "descarga_mbps": 0.0, "subida_mbps": 0.0, "ping_ms": 0 }
 }

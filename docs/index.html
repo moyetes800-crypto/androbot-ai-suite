@@ -717,7 +717,7 @@
       <button class="os-btn active" data-set-os="both">🔀 Ambos</button>
     </div>
     <button class="theme-btn" id="themeBtn">☀️ Modo Claro</button>
-    <a href="#paso-9" class="progress-pill" id="topProgress">✓ 0 / 7 pruebas</a>
+    <a href="#paso-9" class="progress-pill" id="topProgress">✓ 0 / 5 pruebas</a>
   </div>
 </header>
 
@@ -743,12 +743,12 @@
   <a class="nav-link" href="#paso-3"><span class="nav-num">03</span>Clonado, .env y Librerías</a>
 
   <div class="nav-group">
-    <span>IA, Voz y Seguridad</span>
+    <span>IA, Voz y Red LAN</span>
     <span class="role-tag role-2">Guía 2</span>
   </div>
   <a class="nav-link" href="#paso-4"><span class="nav-num">04</span>Orquestador y Arranque</a>
   <a class="nav-link" href="#paso-5"><span class="nav-num">05</span>Voz Multilingüe (VAD→TTS)</a>
-  <a class="nav-link" href="#paso-6"><span class="nav-num">06</span>Edge AI, IDS y Speedtest</a>
+  <a class="nav-link" href="#paso-6"><span class="nav-num">06</span>Radar LAN y Speedtest Real</a>
 
   <div class="nav-group">
     <span>Domótica y Evaluación</span>
@@ -756,7 +756,7 @@
   </div>
   <a class="nav-link" href="#paso-7"><span class="nav-num">07</span>Smart Home LAN y Spotify</a>
   <a class="nav-link" href="#paso-8"><span class="nav-num">08</span>Dashboard :5001 y systemd</a>
-  <a class="nav-link" href="#paso-9"><span class="nav-num">09</span>Checklist 7 Pruebas y FAQ</a>
+  <a class="nav-link" href="#paso-9"><span class="nav-num">09</span>Checklist 5 Pruebas y FAQ</a>
 </aside>
 
 <main class="main" id="inicio">
@@ -766,9 +766,9 @@
     <span class="hero-eyebrow">Manual Interactivo de Taller &amp; Evaluación • TESVG Industria 4.0</span>
     <h1>Replicación Paso a Paso de Androbot AI Suite</h1>
     <p>
-      Guía ejecutable para construir, configurar y operar el ecosistema autónomo Edge AI en
+      Guía ejecutable para construir, configurar y operar el asistente autónomo de voz, red LAN, Smart Home y Spotify en
       <strong>Arduino UNO Q (Debian 12 ARM64)</strong> o en <strong>Laptop Windows / Linux</strong>.
-      Usa el selector superior para filtrar los comandos de tu equipo, copia cualquier instrucción en un clic y palomea las 7 pruebas finales.
+      Usa el selector superior para filtrar los comandos de tu equipo, copia cualquier instrucción en un clic y palomea las 5 pruebas finales.
     </p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#descargas">⬇ Ir al Centro de Descargas (HTTPS)</a>
@@ -870,7 +870,7 @@
     <div class="step-header">
       <div>
         <span class="step-badge">SECCIÓN 00 • VISIÓN GENERAL</span>
-        <h2>Arquitectura Edge AI, Estructura y Reparto del Equipo (3 Expositores)</h2>
+        <h2>Arquitectura, Estructura y Reparto del Equipo (3 Expositores)</h2>
       </div>
       <span class="role-tag role-1">Guía 1</span>
     </div>
@@ -881,9 +881,9 @@
           <tr><th>Expositor</th><th>Secciones a Cargo</th><th>Tiempo</th><th>Entregable del Grupo</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>👤 Guía 1 (Setup y Entorno)</strong></td><td>Descargas, Sec. 0 y Pasos 1–3</td><td>20–25 min</td><td>Hardware/audio listo, API Key de Groq, repo clonado, <code>.env</code> y librerías instaladas.</td></tr>
-          <tr><td><strong>👤 Guía 2 (IA, Voz y Seguridad)</strong></td><td>Pasos 4–6</td><td>20–25 min</td><td>Bot ejecutando, Voz Multilingüe, Telemetría Edge AI + Estrés, Radar LAN, Speedtest y Centinela IDS.</td></tr>
-          <tr><td><strong>👤 Guía 3 (Domótica y Cierre)</strong></td><td>Pasos 7–9</td><td>20–25 min</td><td>Smart Home LAN + Spotify, Dashboard <code>:5001</code>, servicio <code>systemd</code>, 7 pruebas aprobadas y soporte en vivo.</td></tr>
+          <tr><td><strong>👤 Guía 1 (Setup y Entorno)</strong></td><td>Descargas, Sec. 0 y Pasos 1–3</td><td>20 min</td><td>Hardware/audio listo, API Key de Groq, repo clonado, <code>.env</code> y librerías instaladas.</td></tr>
+          <tr><td><strong>👤 Guía 2 (IA, Voz y Red LAN)</strong></td><td>Pasos 4–6</td><td>20 min</td><td>Bot ejecutando, Voz Multilingüe, Radar LAN, monitor de tráfico y Speedtest real en Mbps.</td></tr>
+          <tr><td><strong>👤 Guía 3 (Domótica y Cierre)</strong></td><td>Pasos 7–9</td><td>20 min</td><td>Smart Home LAN + Spotify, Dashboard <code>:5001</code>, servicio <code>systemd</code>, 5 pruebas aprobadas y soporte en vivo.</td></tr>
         </tbody>
       </table>
     </div>
@@ -892,12 +892,12 @@
     <div class="code-wrap">
       <div class="code-bar"><span>ESTRUCTURA DEL REPOSITORIO</span><button class="copy-btn">Copiar</button></div>
       <pre><code>androbot-ai-suite/
-├── agente_androbot.py              # Orquestador Python (7,024 líneas) + Dashboard HTML5 (:5001)
+├── agente_androbot.py              # Orquestador Python (5,883 líneas) + Dashboard HTML5 (:5001)
 ├── requirements.txt                # Dependencias Python (Linux ARM64 y condicionales Windows)
 ├── app.yaml                        # Manifiesto de aplicación UNO Q (puerto 5001)
 ├── .env.example                    # Plantilla limpia de variables de entorno
 ├── .env                            # Claves reales de cada alumno (protegido por .gitignore)
-├── config_suite_unoq.json          # Persistencia local (Centinela IDS y Smart Home LAN)
+├── config_suite_unoq.json          # Persistencia local (webhooks Smart Home LAN)
 ├── instalar_autonomo_unoq.sh       # Instalador Debian ARM64 (apt + pip + servicio systemd)
 ├── README.md                       # Resumen del repositorio
 └── docs/index.html                 # Esta guía web interactiva (GitHub Pages)</code></pre>
@@ -916,13 +916,13 @@
 
     <h3>1.1 Modo Arduino UNO Q Autónomo (Hub USB-C)</h3>
     <ul>
-      <li><strong>Alimentación 5.0 V @ 3.0 A (15 W):</strong> Evita reinicios por caídas de voltaje al operar HDMI + audio USB + Wi-Fi bajo carga de inferencia.</li>
-      <li><strong>Periféricos en Hub USB-C:</strong> Micrófono USB (captura PCM 16 kHz), bocina/DAC USB (voz TTS, sirena Centinela y Spotify) y monitor/TV por HDMI para proyectar el Dashboard <code>:5001</code>.</li>
+      <li><strong>Alimentación 5.0 V @ 3.0 A (15 W):</strong> Evita reinicios por caídas de voltaje al operar HDMI + audio USB + Wi-Fi.</li>
+      <li><strong>Periféricos en Hub USB-C:</strong> Micrófono USB (captura PCM 16 kHz), bocina/DAC USB (voz TTS y Spotify) y monitor/TV por HDMI para proyectar el Dashboard <code>:5001</code>.</li>
       <li><strong>Red LAN / Wi-Fi:</strong> Conecta el Arduino UNO Q a la misma red local que tu laptop y dispositivos Smart TV / IoT.</li>
     </ul>
 
     <h3>1.2 Modo Laptop Windows / Linux</h3>
-    <p>No necesitas cables adicionales ni electrónica externa: el agente usa directamente el micrófono y las bocinas integradas de tu laptop, y despliega el Dashboard interactivo en <code>http://127.0.0.1:5001</code> con telemetría, Radar LAN, Speedtest, Centinela IDS, Smart Home y Spotify.</p>
+    <p>No necesitas cables adicionales ni electrónica externa: el agente usa directamente el micrófono y las bocinas integradas de tu laptop, y despliega el Dashboard interactivo en <code>http://127.0.0.1:5001</code> con Radar LAN, Speedtest, Smart Home, Clima, Temporizador y Spotify.</p>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 1</span>
@@ -1058,7 +1058,7 @@ pip install -r requirements.txt</code></pre>
       <span class="role-tag role-2">Guía 2</span>
     </div>
 
-    <p>Al ejecutarse <code>main()</code> en <code>agente_androbot.py</code>, el bot aplica candado de instancia única (<code>fcntl.flock</code> en <code>/tmp/androbot_unoq_single.lock</code>), carga <code>.env</code> y <code>config_suite_unoq.json</code>, selecciona audio USB y levanta el servidor web <code>:5001</code> con <strong>5 hilos de monitoreo en segundo plano</strong> (Edge AI, Tráfico, Ping/IDS/Radar, Clima y Spotify).</p>
+    <p>Al ejecutarse <code>main()</code> en <code>agente_androbot.py</code>, el bot aplica candado de instancia única (<code>fcntl.flock</code> en <code>/tmp/androbot_unoq_single.lock</code>), carga <code>.env</code> y <code>config_suite_unoq.json</code>, selecciona audio USB y levanta el servidor web <code>:5001</code> con <strong>4 hilos de monitoreo en segundo plano</strong> (Tráfico de red, Ping/Radar LAN, Clima y Spotify).</p>
 
     <div data-platform="linux">
       <span class="os-banner os-linux">🐧 Arduino UNO Q / Linux</span>
@@ -1086,7 +1086,7 @@ python agente_androbot.py --teclado</code></pre>
 
     <div class="callout callout-guide">
       <span class="callout-title">🎓 Nota para el Guía (Orden de prioridad de comandos)</span>
-      Antes de gastar tokens de Groq, el bot resuelve localmente: <strong>(1)</strong> comandos de sesión (<code>modo voz</code>, <code>modo texto</code>, <code>menu</code>, <code>salir</code>) → <strong>(2)</strong> Edge AI / Red / Speedtest / Centinela / Smart Home / Spotify / Clima / Hora / Temporizador (<code>ejecutar_accion_pc_y_musica</code>) → <strong>(3)</strong> solo si es conversación abierta o traducción entra a <code>llamar_ia()</code>.
+      Antes de gastar tokens de Groq, el bot resuelve localmente: <strong>(1)</strong> comandos de sesión (<code>modo voz</code>, <code>modo texto</code>, <code>menu</code>, <code>salir</code>) → <strong>(2)</strong> Radar LAN / Speedtest / Smart Home / Spotify / Clima / Hora / Temporizador (<code>ejecutar_accion_pc_y_musica</code>) → <strong>(3)</strong> solo si es conversación abierta o traducción entra a <code>llamar_ia()</code>.
     </div>
 
     <div class="callout callout-check">
@@ -1121,21 +1121,21 @@ python agente_androbot.py --teclado</code></pre>
   <section class="step-card" id="paso-6">
     <div class="step-header">
       <div>
-        <span class="step-badge">PASO 06 • EDGE AI, RED Y CENTINELA</span>
-        <h2>Telemetría Edge AI, Centinela IDS, Radar LAN y Speedtest Real</h2>
+        <span class="step-badge">PASO 06 • RED LAN Y SPEEDTEST</span>
+        <h2>Monitor de Tráfico, Radar LAN y Speedtest Real</h2>
       </div>
       <span class="role-tag role-2">Guía 2</span>
     </div>
 
     <ul>
-      <li><strong>Telemetría Edge AI (<code>obtener_telemetria_edge_ai</code>):</strong> Lee <code>/sys/class/thermal</code>, <code>/proc/stat</code>, <code>/proc/meminfo</code> y disco (con respaldo multiplataforma vía <code>psutil</code>); clasifica salud en <code>OPTIMO</code>, <code>PRE-FALLA</code> y <code>CRITICO</code>, con prueba de estrés segura de <strong>15 s</strong>.</li>
-      <li><strong>Speedtest Real Cloudflare (<code>ejecutar_speedtest_real_mbps</code>):</strong> Ping/Jitter + 3 hilos de descarga (<code>4.2 s</code>) contra <code>speed.cloudflare.com/__down</code> + 2 hilos de subida (<code>3.0 s</code>) contra <code>__up</code> con velocímetro animado.</li>
-      <li><strong>Centinela IDS (<code>auditar_amenazas_peligrosas_nodo</code>):</strong> Detecta escaneo ≥5 puertos en 20 s, ráfagas ≥150 <code>TCP OutRsts</code> (Nmap), fuerza bruta SSH (≥12 sockets o ≥5 fallos en 60 s), SYN Flood (≥25 <code>SYN_RECV</code> o ≥60 conexiones) e IPs vigiladas. Dispara sirena bitonal, alerta verbal y barra roja de emergencia en pantalla.</li>
+      <li><strong>Monitor de Tráfico en Tiempo Real (<code>_loop_trafico_ancho_banda</code>):</strong> Lee contadores reales de <code>/proc/net/dev</code> (con respaldo multiplataforma vía <code>psutil</code>), mide RX/TX en Mbps, picos, paquetes/s, conexiones TCP activas y dibuja las gráficas en vivo en Canvas.</li>
+      <li><strong>Radar LAN (<code>escanear_red_lan_ahora</code>):</strong> Inspecciona la tabla ARP local (<code>/proc/net/arp</code> en Linux o <code>arp -a</code> en Windows), clasifica fabricantes por prefijo MAC (OUI) y permite lanzar pruebas de ping bajo demanda hacia cualquier equipo de la red.</li>
+      <li><strong>Speedtest Real Cloudflare (<code>ejecutar_speedtest_real_mbps</code>):</strong> Mide Ping/Jitter + 3 hilos de descarga (<code>4.2 s</code>) contra <code>speed.cloudflare.com/__down</code> + 2 hilos de subida (<code>3.0 s</code>) contra <code>__up</code> con velocímetro SVG animado.</li>
     </ul>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 6</span>
-      Prueba <em>"Simular intruso"</em> (sirena + barra roja en pantalla) → silencia con <em>"Silenciar alarma"</em> → ejecuta <em>"Haz una prueba de velocidad"</em>.
+      Prueba <em>"¿Quién está en mi red?"</em> (abre el modal de red y lista equipos de tu LAN) → ejecuta <em>"Haz una prueba de velocidad"</em> y observa el velocímetro en Mbps.
     </div>
   </section>
 
@@ -1169,7 +1169,7 @@ python agente_androbot.py --teclado</code></pre>
 
     <div class="callout callout-check">
       <span class="callout-title">✅ Checkpoint Paso 7</span>
-      Escanea dispositivos en el modal <strong>Centinela &amp; Smart Home</strong> y prueba <em>"Reproduce Lamento Boliviano"</em>, <em>"Pausa la música"</em> y <em>"Sube el volumen"</em>.
+      Escanea dispositivos en el modal <strong>Smart Home LAN</strong> y prueba <em>"Reproduce Lamento Boliviano"</em>, <em>"Pausa la música"</em> y <em>"Sube el volumen"</em>.
     </div>
   </section>
 
@@ -1225,7 +1225,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
     <div class="step-header">
       <div>
         <span class="step-badge">PASO 09 • EVALUACIÓN FINAL</span>
-        <h2>Checklist Interactivo (7 Pruebas), Comandos y Troubleshooting</h2>
+        <h2>Checklist Interactivo (5 Pruebas), Comandos y Troubleshooting</h2>
       </div>
       <span class="role-tag role-3">Guía 3</span>
     </div>
@@ -1235,26 +1235,24 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
       <label class="chk-item"><input type="checkbox" data-chk="p1" /><div><span class="chk-title">Prueba 1 — Arranque y Dashboard (:5001)</span><span class="chk-desc"><code>http://127.0.0.1:5001</code> carga en vivo, reloj corriendo y <code>/api/status</code> responde JSON 200.</span></div></label>
       <label class="chk-item"><input type="checkbox" data-chk="p2" /><div><span class="chk-title">Prueba 2 — Voz Manos Libres y LLM</span><span class="chk-desc"><em>"Oye Androbot, ¿quién eres?"</em> transcribe con Whisper y responde por bocina sin eco.</span></div></label>
       <label class="chk-item"><input type="checkbox" data-chk="p3" /><div><span class="chk-title">Prueba 3 — Síntesis Multilingüe</span><span class="chk-desc"><em>"¿Cómo se dice gracias en japonés?"</em> pronuncia español + japonés con voz nativa.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p4" /><div><span class="chk-title">Prueba 4 — Telemetría Edge AI y Prueba de Estrés</span><span class="chk-desc"><em>"Diagnóstico del sistema"</em> y <em>"Inicia prueba de estrés"</em> muestran la curva térmica de 15 s.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p5" /><div><span class="chk-title">Prueba 5 — Radar LAN y Speedtest Real</span><span class="chk-desc"><em>"¿Quién está en mi red?"</em> lista equipos y <em>"Haz una prueba de velocidad"</em> mueve el velocímetro en Mbps.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p6" /><div><span class="chk-title">Prueba 6 — Centinela IDS</span><span class="chk-desc"><em>"Simular intruso"</em> dispara sirena + alerta roja en pantalla; <em>"Silenciar alarma"</em> la apaga.</span></div></label>
-      <label class="chk-item"><input type="checkbox" data-chk="p7" /><div><span class="chk-title">Prueba 7 — Domótica LAN, Clima, Temporizador y Spotify</span><span class="chk-desc">Escanear Smart Home, pedir clima, temporizador de 10 s y <em>"Reproduce [canción]"</em>.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p4" /><div><span class="chk-title">Prueba 4 — Radar LAN y Speedtest Real</span><span class="chk-desc"><em>"¿Quién está en mi red?"</em> lista equipos y <em>"Haz una prueba de velocidad"</em> mueve el velocímetro en Mbps.</span></div></label>
+      <label class="chk-item"><input type="checkbox" data-chk="p5" /><div><span class="chk-title">Prueba 5 — Domótica LAN, Clima, Temporizador y Spotify</span><span class="chk-desc">Escanear Smart Home, pedir clima, temporizador de 10 s y <em>"Reproduce [canción]"</em>.</span></div></label>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
       <button class="btn btn-ghost btn-sm" style="color:var(--heading);border-color:var(--border);" id="resetChkBtn">↺ Reiniciar Checklist</button>
     </div>
     <div class="done-banner" id="doneBanner">
-      🎉 ¡Replicación 100% Completada (7/7 pruebas aprobadas)! El prototipo Androbot AI Suite está listo para calificación.
+      🎉 ¡Replicación 100% Completada (5/5 pruebas aprobadas)! El prototipo Androbot AI Suite está listo para calificación.
     </div>
 
     <h3>9.2 Buscador Rápido de Comandos de Voz</h3>
-    <input type="search" class="search-input" id="cmdSearch" placeholder="🔎 Filtrar comando (ej. spotify, estrés, speedtest, japonés, clima)..." />
+    <input type="search" class="search-input" id="cmdSearch" placeholder="🔎 Filtrar comando (ej. spotify, speedtest, red, japonés, clima, temporizador)..." />
     <div class="table-wrap">
       <table id="cmdTable">
         <thead><tr><th>Categoría</th><th>Frases Exactas para Decir o Escribir</th></tr></thead>
         <tbody>
-          <tr><td><strong>🧠 Edge AI y Sistema</strong></td><td>"Diagnóstico del sistema", "Inicia prueba de estrés", "Detener prueba", "¿Qué hora es?", "¿Cómo está el clima hoy?", "Pon un temporizador de 1 minuto", "Cancela el temporizador"</td></tr>
-          <tr><td><strong>🛡️ Red y Centinela</strong></td><td>"¿Quién está en mi red?", "Haz una prueba de velocidad", "Activar modo centinela", "Pausar centinela", "Simular intruso", "Silenciar alarma", "Volver a Androbot"</td></tr>
+          <tr><td><strong>🕒 Clima, Hora y Temporizador</strong></td><td>"¿Qué hora es?", "¿Cómo está el clima hoy?", "Pon un temporizador de 1 minuto", "Cancela el temporizador"</td></tr>
+          <tr><td><strong>📡 Red LAN y Speedtest</strong></td><td>"¿Quién está en mi red?", "Estado de la red", "Haz una prueba de velocidad", "Volver a Androbot"</td></tr>
           <tr><td><strong>🏠 Domótica y Spotify</strong></td><td>"Smart home", "Prende la tele", "Abre YouTube en la tele", "Reproduce Lamento Boliviano", "Pausa la música", "Siguiente canción", "Sube el volumen", "¿Qué canción suena?"</td></tr>
           <tr><td><strong>🌐 Idiomas y Apps</strong></td><td>"¿Cómo se dice hola en japonés?", "Traduce buenas tardes al inglés", "Abre YouTube", "Busca en Google Arduino UNO Q", "Abre la calculadora"</td></tr>
         </tbody>
@@ -1413,7 +1411,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  // 6. Interactive 7-Test Checklist (persisted)
+  // 6. Interactive 5-Test Checklist (persisted)
   const checkboxes = document.querySelectorAll('#checklist input[type="checkbox"]');
   const topProg = document.getElementById('topProgress');
   const sideText = document.getElementById('sideProgressText');
@@ -1423,7 +1421,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
 
   function loadChecklist() {
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem('androbot_checklist_v2') || '{}'); } catch (e) {}
+    try { saved = JSON.parse(localStorage.getItem('androbot_checklist_v3') || '{}'); } catch (e) {}
     checkboxes.forEach(cb => {
       cb.checked = !!saved[cb.dataset.chk];
       cb.closest('.chk-item').classList.toggle('done', cb.checked);
@@ -1444,7 +1442,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"</code></pre>
     sideText.textContent = `${pct}%`;
     sideBar.style.width = `${pct}%`;
     doneBanner.classList.toggle('show', done === total);
-    try { localStorage.setItem('androbot_checklist_v2', JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem('androbot_checklist_v3', JSON.stringify(state)); } catch (e) {}
   }
   checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));
   resetChkBtn.addEventListener('click', () => {

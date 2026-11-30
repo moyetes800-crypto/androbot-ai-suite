@@ -22,17 +22,17 @@ Este manual está diseñado con **doble propósito**:
 
 ### 0.1 ¿Cómo funciona Androbot AI Suite?
 
-Androbot AI Suite es un **Asistente Autónomo Edge AI y Estación de Seguridad/Domótica Local** empaquetado en un orquestador Python limpio y portable (`agente_androbot.py`, 7,024 líneas):
+Androbot AI Suite es un **Asistente de Voz Autónomo Multilingüe, Monitor de Red LAN y Estación de Domótica Local** empaquetado en un orquestador Python limpio y portable (`agente_androbot.py`, 5,883 líneas):
 
 | Capa | Entorno | Archivo Principal | Responsabilidades Exactas |
 | :--- | :--- | :--- | :--- |
-| **🧠 Orquestador Cognitivo y Red** | Debian 12 ARM64 en Arduino UNO Q o PC Windows/Linux (Python 3.11+) | `agente_androbot.py` | Voz manos libres (`VAD → Whisper STT → LLM Groq → TTS multilingüe`), Telemetría Predictiva Edge AI + Estrés, Centinela IDS, Radar LAN, Speedtest Cloudflare, Domótica LAN sin nube (`CastV2`, `Roku`, `Samsung/LG`, `Kasa`, `WoL`, Webhooks), control de Spotify (`MPRIS`/`X11`/`Windows`), Clima, Temporizadores y Dashboard web HDMI (`:5001`). |
-| **⚙️ Configuración y Despliegue** | Linux `systemd` / `.env` | `instalar_autonomo_unoq.sh`, `.env`, `config_suite_unoq.json`, `app.yaml` | Instalación de paquetes del sistema, persistencia de Centinela/Smart Home, variables seguras de Groq y servicio autónomo `androbot.service`. |
+| **🧠 Orquestador Cognitivo y Red** | Debian 12 ARM64 en Arduino UNO Q o PC Windows/Linux (Python 3.11+) | `agente_androbot.py` | Voz manos libres (`VAD → Whisper STT → LLM Groq → TTS multilingüe`), Monitor de Tráfico de Red, Radar LAN, Speedtest Cloudflare, Domótica LAN sin nube (`CastV2`, `Roku`, `Samsung/LG`, `Kasa`, `WoL`, Webhooks), control de Spotify (`MPRIS`/`X11`/`Windows`), Clima, Hora, Temporizadores y Dashboard web HDMI (`:5001`). |
+| **⚙️ Configuración y Despliegue** | Linux `systemd` / `.env` | `instalar_autonomo_unoq.sh`, `.env`, `config_suite_unoq.json`, `app.yaml` | Instalación de paquetes del sistema, persistencia de webhooks Smart Home, variables seguras de Groq y servicio autónomo `androbot.service`. |
 
 ```text
 [ Micrófono USB ] ──► VAD (16kHz PCM) ──► Groq Whisper STT ──► Router Local Instantáneo
                                                                          │
-[ Red LAN /24 ]   ◄──► Centinela IDS + Radar + Speedtest + Domótica ─────┼──► Groq LLM (Qwen 3.8 / GPT-OSS)
+[ Red LAN /24 ]   ◄──► Tráfico + Radar LAN + Speedtest + Domótica ───────┼──► Groq LLM (Qwen 3.8 / GPT-OSS)
                                                                          │          │
 [ Monitor HDMI :5001 ] ◄── Servidor HTTP Multihilo (Vanilla JS) ◄────────┘          ▼
                                                                            TTS Multilingüe ──► [ Bocina USB ]
@@ -47,7 +47,7 @@ androbot-ai-suite/
 ├── app.yaml                                # Manifiesto de aplicación del Arduino UNO Q (puerto 5001)
 ├── .env.example                            # Plantilla limpia de variables de entorno
 ├── .env                                    # Credenciales reales (NO se sube a Git; protegido por .gitignore)
-├── config_suite_unoq.json                  # Persistencia local (Centinela IDS y webhooks Smart Home)
+├── config_suite_unoq.json                  # Persistencia local (webhooks Smart Home personalizados)
 ├── instalar_autonomo_unoq.sh               # Instalador Debian ARM64 (apt + pip + servicio systemd)
 ├── .gitignore                              # Reglas de exclusión (.env, .venv, cachés, logs)
 ├── README.md                               # Resumen del repositorio
@@ -65,8 +65,8 @@ androbot-ai-suite/
 | Expositor | Pasos a Cargo | Tiempo Estimado | Meta / Entregable de los Compañeros |
 | :--- | :--- | :---: | :--- |
 | **👤 Guía 1 (Setup y Entorno)** | **Sección 0 y Pasos 1–3** | 20–25 min | Descargas listas, audio/HDMI conectado (UNO Q o Laptop), API Key de Groq, repo clonado, `.env` y librerías instaladas. |
-| **👤 Guía 2 (IA, Voz y Seguridad)** | **Pasos 4–6** | 20–25 min | Arranque de `agente_androbot.py`, pruebas de Voz Multilingüe, Telemetría Edge AI + Estrés, Radar LAN, Speedtest y Centinela IDS. |
-| **👤 Guía 3 (Domótica, Web y Cierre)** | **Pasos 7–9** | 20–25 min | Smart Home LAN + Spotify, Dashboard HDMI (`:5001`), servicio `systemd` (UNO Q), aprobación del Checklist de 7 pruebas y soporte en vivo. |
+| **👤 Guía 2 (IA, Voz y Red LAN)** | **Pasos 4–6** | 20–25 min | Arranque de `agente_androbot.py`, pruebas de Voz Multilingüe, Monitor de Tráfico, Radar LAN y Speedtest Real Cloudflare. |
+| **👤 Guía 3 (Domótica, Web y Cierre)** | **Pasos 7–9** | 20–25 min | Smart Home LAN + Spotify, Dashboard HDMI (`:5001`), servicio `systemd` (UNO Q), aprobación del Checklist de 5 pruebas y soporte en vivo. |
 
 ### 0.4 Centro de Descargas Directas (`https://...`) y Prerrequisitos Previos a Clase
 
@@ -93,7 +93,7 @@ El sistema opera en **dos configuraciones válidas** sin modificar una sola lín
 1. **Alimentación estable:** Conecta una fuente USB-C de **5.0 V @ 3.0 A (15 W)** con cable corto de buena calidad al Hub PD / puerto de energía.
 2. **Periféricos en el Hub USB-C (lado Linux ARM64):**
    - **🎙️ Micrófono USB:** Para captura PCM continua a 16 kHz.
-   - **🔊 Bocina USB o DAC con salida 3.5 mm:** Para las respuestas de voz TTS, sirena del Centinela y música.
+   - **🔊 Bocina USB o DAC con salida 3.5 mm:** Para las respuestas de voz TTS, avisos de temporizador y música.
    - **🖥️ Monitor o TV por HDMI:** Proyectará automáticamente el Dashboard *Pantalla Grande* (`http://127.0.0.1:5001`).
    - **📡 Red:** Conecta el Arduino UNO Q al mismo Wi-Fi/Ethernet que tu laptop y dispositivos Smart TV.
 
@@ -115,7 +115,7 @@ El sistema opera en **dos configuraciones válidas** sin modificar una sola lín
 
 Tus compañeros pueden replicar y correr el bot directamente en su laptop sin hardware externo:
 - Usa automáticamente el **micrófono y bocinas integradas** de la laptop.
-- Expone el Dashboard completo en `http://127.0.0.1:5001` con telemetría Edge AI, Radar LAN, Speedtest, Centinela IDS, Smart Home LAN, Clima, Temporizadores y Spotify.
+- Expone el Dashboard completo en `http://127.0.0.1:5001` con Monitor de Tráfico, Radar LAN, Speedtest, Smart Home LAN, Clima, Hora, Temporizadores y Spotify.
 
 > **✅ Checkpoint Paso 1:** Todos los equipos tienen energía estable, conexión a Internet/LAN y micrófono + bocina conectados (o integrados en laptop).
 
@@ -240,18 +240,17 @@ Al arrancar `main()` se ejecuta exactamente esta secuencia:
 1. **Exclusión mutua de instancia única (Linux):** Abre `/tmp/androbot_unoq_single.lock` y aplica `fcntl.flock(LOCK_EX | LOCK_NB)` para impedir procesos duplicados sobre el puerto `:5001` y el micrófono.
 2. **Carga de configuración y entorno:**
    - `_cargar_env_local()` lee `.env` y arma la lista `API_KEYS_GROQ` con rotación/failover.
-   - `cargar_config_suite()` carga `config_suite_unoq.json` (estado Centinela y webhooks Smart Home).
+   - `cargar_config_suite()` carga `config_suite_unoq.json` (webhooks Smart Home personalizados).
    - `configurar_dispositivos_audio_usb()` busca automáticamente micrófonos y bocinas USB en `sounddevice.query_devices()` y los fija como predeterminados en Linux.
-3. **Arranque del Dashboard HDMI y 5 hilos de fondo (`iniciar_pantalla_grande_hdmi()`):**
-   - `_loop_telemetria_edge` (cada `2.2 s`): temperatura CPU/SoC, carga CPU, RAM, ROM y salud predictiva.
-   - `_loop_trafico_ancho_banda` (cada `1.8 s`): RX/TX, picos, paquetes/s y conexiones activas.
-   - `_loop_ping_y_radar_lan` (cada `8.0 s` ping + IDS; cada `28.0 s` radar LAN + descubrimiento Smart Home).
+3. **Arranque del Dashboard HDMI y 4 hilos de fondo (`iniciar_pantalla_grande_hdmi()`):**
+   - `_loop_trafico_ancho_banda` (cada `1.8 s`): RX/TX en Mbps, picos, paquetes/s y conexiones TCP activas.
+   - `_loop_ping_y_radar_lan` (cada `8.0 s` ping; cada `28.0 s` radar LAN + descubrimiento Smart Home).
    - `_loop_actualizar_clima` (cada `300 s`): consulta `wttr.in`.
    - `_loop_musica_spotify` (cada `2.5 s`): sincroniza la canción activa en Spotify para el Dashboard.
    - Servidor HTTP multihilo `_ServidorHTTPReutilizable` en `0.0.0.0:5001` (con fallback `5002` y `8085`).
 4. **Prioridad de Ruteo de Órdenes (Cero Latencia en Comandos Locales):**
    - **Nivel 1:** Comandos de sesión (`modo texto`, `modo voz`, `menu`, `salir`).
-   - **Nivel 2:** `ejecutar_accion_pc_y_musica()` — Speedtest, Centinela, Smart Home, Radar LAN, Diagnóstico/Estrés Edge AI, Hora, Clima, Temporizadores, Spotify y Apps del sistema.
+   - **Nivel 2:** `ejecutar_accion_pc_y_musica()` — Speedtest, Smart Home, Radar LAN, Hora, Clima, Temporizadores, Spotify y Apps del sistema.
    - **Nivel 3:** Conversación general y traducciones vía `llamar_ia()`.
 
 ### 4.2 Primera Prueba de Arranque en Terminal
@@ -302,34 +301,24 @@ python agente_androbot.py --teclado
 
 ---
 
-## PASO 6 • Telemetría Edge AI, Centinela IDS, Radar LAN y Speedtest Real
+## PASO 6 • Monitor de Tráfico, Radar LAN y Speedtest Real
 
-### 6.1 Telemetría Predictiva Edge AI (`obtener_telemetria_edge_ai()`)
+### 6.1 Monitor de Tráfico en Tiempo Real (`_loop_trafico_ancho_banda()`)
 
-- **Fuentes de datos:** `/sys/class/thermal/thermal_zone0/temp`, `/proc/stat`, `/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq`, `/proc/meminfo` y `shutil.disk_usage("/")` (con respaldo `psutil` en Windows).
-- **Clasificación:** Evalúa $[T_{\text{soc}},\; \Delta T/\text{min},\; \text{CPU}\%,\; \text{RAM}\%]$ para calcular `salud_pct` (10%–100%) en estados **`OPTIMO`**, **`PRE-FALLA`** o **`CRITICO`**.
-- **Prueba de estrés controlada (`iniciar_prueba_estres_edge_ai(15)`):** Carga controlada de **15 segundos** para demostrar en vivo la predicción térmica sin dañar el equipo.
+- **Fuentes de datos:** Lee contadores de bytes/paquetes directamente desde `/proc/net/dev` en Linux (con respaldo multiplataforma vía `psutil.net_io_counters()` en Windows) y sesiones TCP activas desde `/proc/net/tcp`.
+- **Visualización:** Calcula RX/TX en Mbps, picos máximos, paquetes/s, acumulado en MB y renderiza gráficas continuas en vivo dentro del modal **📡 Monitor de Red**.
 
-### 6.2 Radar LAN y Speedtest Real (`ejecutar_speedtest_real_mbps()`)
+### 6.2 Radar LAN (`escanear_red_lan_ahora()`)
 
-- **Radar LAN (`escanear_red_lan_ahora()`):** Lee `/proc/net/arp`, `/proc/net/dev` y `/proc/net/tcp` (o `psutil`), clasifica fabricantes por MAC (OUI), mide ping/jitter y permite activar vigilancia (*Watchlist*) sobre cualquier IP.
-- **Speedtest Real Cloudflare:** Ping/jitter + 3 hilos concurrentes de descarga (`4.2 s`) + 2 hilos de subida (`3.0 s`) contra `speed.cloudflare.com`, renderizados en un velocímetro animado.
+- Inspecciona `/proc/net/arp` (Linux) o `arp -a` (Windows) y realiza ping sobre la subred local para listar equipos conectados.
+- Clasifica fabricantes mediante tabla de prefijos MAC (IEEE OUI: Apple, Samsung, Xiaomi, TP-Link, Espressif, Sony, Intel, etc.) y permite ejecutar pruebas de ping bajo demanda hacia cualquier IP.
 
-### 6.3 Modo Centinela (IDS Activo Anti-Falsos Positivos)
+### 6.3 Speedtest Real Cloudflare (`ejecutar_speedtest_real_mbps()`)
 
-`auditar_amenazas_peligrosas_nodo()` inspecciona sockets reales del kernel Linux (`/proc/net/tcp`, `/proc/net/tcp6`, `/proc/net/snmp`, `/var/log/auth.log` o `journalctl -u ssh`) con cooldown de 180 s:
+- Mide latencia Ping y Jitter contra `speed.cloudflare.com`, lanza **3 hilos concurrentes de descarga** (`4.2 s` en `/__down`) y **2 hilos concurrentes de subida** (`3.0 s` en `/__up`) sin depender de binarios CLI externos.
+- Actualiza el velocímetro SVG animado del Dashboard y anuncia el veredicto por voz.
 
-| Amenaza Detectada | Regla Exacta en `agente_androbot.py` |
-| :--- | :--- |
-| **Escaneo de Puertos Hostil** | Una misma IP remota contacta **≥ 5 puertos locales en escucha** en **20 s**. |
-| **Barrido Nmap a Puertos Cerrados** | Incremento súbito de **≥ 150 `TCP OutRsts`** en `/proc/net/snmp` (ignorado si corre Speedtest o Smart Home). |
-| **Fuerza Bruta SSH / RDP** | **≥ 12 conexiones paralelas** a `:22/:23/:3389` o **≥ 5 intentos fallidos** en `auth.log`/`journalctl` en **60 s**. |
-| **Ataque DoS / SYN Flood** | **≥ 25 sockets** en estado `SYN_RECV` (`03`) o **≥ 60 conexiones entrantes** desde una misma IP. |
-| **Intrusión de IP Vigilada** | Una IP marcada en *Watchlist* abre sesión hacia puertos críticos `:22`, `:23` o `:3389`. |
-
-Ante amenaza o simulacro: suena la sirena bitonal (`sonar_sirena_centinela()`), aparece la barra roja de emergencia en el Dashboard y Androbot anuncia verbalmente la IP atacante.
-
-> **✅ Checkpoint Paso 6:** Prueba *"Simular intruso"* → silencia con *"Silenciar alarma"* → ejecuta *"Haz una prueba de velocidad"*.
+> **✅ Checkpoint Paso 6:** Prueba *"¿Quién está en mi red?"* para abrir el Radar LAN → ejecuta *"Haz una prueba de velocidad"* y observa el velocímetro en Mbps.
 
 ---
 
@@ -353,7 +342,7 @@ Ante amenaza o simulacro: suena la sirena bitonal (`sonar_sirena_centinela()`), 
 2. En Linux usa D-Bus MPRIS (`playerctl`) con respaldo colorimétrico X11 (`libX11.so.6` / `libXtst.so.6` buscando el botón verde `#1ED760`).
 3. En Windows usa teclas multimedia + `Pillow.ImageGrab`.
 
-> **✅ Checkpoint Paso 7:** Abre el modal **🛡️ Centinela & Smart Home**, pulsa **Buscar TVs / IoT / PCs** y prueba *"Reproduce [canción]"*, *"Pausa la música"* y *"Sube el volumen"*.
+> **✅ Checkpoint Paso 7:** Abre el modal **🏠 Smart Home LAN**, pulsa **Buscar TVs / IoT / PCs** y prueba *"Reproduce [canción]"*, *"Pausa la música"* y *"Sube el volumen"*.
 
 ---
 
@@ -368,8 +357,8 @@ El Dashboard en **HTML5 + CSS3 Grid + Vanilla JS + Canvas/SVG** se accede en **`
 | `GET` | `/` | Sirve el Dashboard *Pantalla Grande* completo. |
 | `GET` | `/api/status` | Devuelve `ESTADO_PANTALLA` en JSON en tiempo real + `boot_id`. |
 | `POST` | `/api/cmd` | Inyecta una orden de texto (`{"cmd": "..."}`) directo a la cola `cola_comandos_ui`. |
-| `POST` | `/api/suite/action` | Acciones de suite: `run_speedtest`, `toggle_sentinel`, `drill_sentinel`, `dismiss_sentinel`, `sh_scan`, `sh_exec`, `sh_add_webhook`. |
-| `POST` | `/api/net/action` | Acciones de red: `scan`, `speedtest`, `ping_host`, `toggle_watch`, `clear_alerts`, `voice_report`. |
+| `POST` | `/api/suite/action` | Acciones de suite: `run_speedtest`, `sh_scan`, `sh_exec`, `sh_add_webhook`. |
+| `POST` | `/api/net/action` | Acciones de red: `scan`, `speedtest`, `ping_host`, `clear_alerts`, `voice_report`. |
 
 ### 8.2 Activar Modo 100% Autónomo con `systemd` (Solo Arduino UNO Q / Linux)
 
@@ -395,24 +384,22 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"
 
 ---
 
-## PASO 9 • Checklist de Validación Final (7 Pruebas), Comandos y Troubleshooting
+## PASO 9 • Checklist de Validación Final (5 Pruebas), Comandos y Troubleshooting
 
-### 9.1 Checklist Oficial de Evaluación (7 Pruebas)
+### 9.1 Checklist Oficial de Evaluación (5 Pruebas)
 
 - [ ] **Prueba 1 — Arranque y Dashboard (`:5001`):** `http://127.0.0.1:5001` carga en vivo, reloj corriendo y `GET /api/status` responde `200 OK`.
 - [ ] **Prueba 2 — Voz Manos Libres y LLM:** Decir *"Oye Androbot, ¿quién eres?"* transcribe con Whisper, razona con Groq y responde por bocina sin eco.
 - [ ] **Prueba 3 — Síntesis Multilingüe:** Decir *"¿Cómo se dice gracias en japonés?"* y escuchar pronunciación en español + japonés nativo.
-- [ ] **Prueba 4 — Telemetría Edge AI y Estrés:** Decir *"Diagnóstico del sistema"* y luego *"Inicia prueba de estrés"* (15 s).
-- [ ] **Prueba 5 — Radar LAN y Speedtest:** Decir *"¿Quién está en mi red?"* y luego *"Haz una prueba de velocidad"*.
-- [ ] **Prueba 6 — Centinela IDS:** Decir *"Simular intruso"*, verificar sirena + barra roja en pantalla y luego decir *"Silenciar alarma"*.
-- [ ] **Prueba 7 — Domótica LAN, Clima, Temporizador y Spotify:** Escanear Smart Home, consultar *"¿Cómo está el clima hoy?"*, probar *"Pon un temporizador de 10 segundos"* y *"Reproduce [canción]"*.
+- [ ] **Prueba 4 — Radar LAN y Speedtest:** Decir *"¿Quién está en mi red?"* y luego *"Haz una prueba de velocidad"*.
+- [ ] **Prueba 5 — Domótica LAN, Clima, Temporizador y Spotify:** Escanear Smart Home, consultar *"¿Cómo está el clima hoy?"*, probar *"Pon un temporizador de 10 segundos"* y *"Reproduce [canción]"*.
 
 ### 9.2 Tarjeta Rápida de Comandos de Voz
 
 | Categoría | Frases Exactas que Entiende Androbot |
 | :--- | :--- |
-| **🧠 Edge AI y Sistema** | *"Diagnóstico del sistema"*, *"Inicia prueba de estrés"*, *"Detener prueba"*, *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"*, *"Cancela el temporizador"* |
-| **🛡️ Red y Centinela** | *"¿Quién está en mi red?"*, *"Haz una prueba de velocidad"*, *"Activar modo centinela"*, *"Pausar centinela"*, *"Simular intruso"*, *"Silenciar alarma"*, *"Volver a Androbot"* |
+| **🕒 Clima, Hora y Temporizador** | *"¿Qué hora es?"*, *"¿Cómo está el clima hoy?"*, *"Pon un temporizador de 1 minuto"*, *"Cancela el temporizador"* |
+| **📡 Red LAN y Speedtest** | *"¿Quién está en mi red?"*, *"Estado de la red"*, *"Haz una prueba de velocidad"*, *"Volver a Androbot"* |
 | **🏠 Domótica y Música** | *"Smart home"*, *"Prende la tele"*, *"Abre YouTube en la tele"*, *"Reproduce Lamento Boliviano"*, *"Pausa la música"*, *"Siguiente canción"*, *"Sube el volumen"*, *"¿Qué canción suena?"* |
 | **🌐 Idiomas y Apps** | *"¿Cómo se dice hola en japonés?"*, *"Traduce buenas tardes al inglés"*, *"Abre YouTube"*, *"Busca en Google Arduino UNO Q"*, *"Abre la calculadora"* |
 
@@ -420,7 +407,7 @@ ssh arduino@192.168.1.68 "sudo systemctl restart androbot.service"
 
 | Categoría | Paquetes / Librerías | Instalación | Uso Exacto |
 | :--- | :--- | :--- | :--- |
-| **Python Externas** | `groq>=0.11.0`, `numpy>=1.24.0`, `sounddevice>=0.4.6`, `edge-tts>=6.1.12`, `psutil>=5.9.0` | `pip install -r requirements.txt` | Whisper STT, LLM Groq, VAD acústico, sirena, TTS neural y telemetría. |
+| **Python Externas** | `groq>=0.11.0`, `numpy>=1.24.0`, `sounddevice>=0.4.6`, `edge-tts>=6.1.12`, `psutil>=5.9.0` | `pip install -r requirements.txt` | Whisper STT, LLM Groq, VAD acústico, TTS neural y tráfico de red multiplataforma. |
 | **Python Windows** | `pywin32>=306`, `Pillow>=10.0.0` | Auto en Windows vía `requirements.txt` | Voz nativa SAPI (`win32com.client`) y clic verde Spotify (`ImageGrab`). |
 | **Python Stdlib** | `http.server`, `socket`, `ssl`, `select`, `struct`, `urllib.request`, `fcntl`, `ctypes`, `threading`, `subprocess`, `wave`, `io`, `json` | Incluida en Python 3 | Servidor HTTP `:5001`, protocolos domóticos LAN, Speedtest, bloqueo `flock` y carga `.env`. |
 | **Sistema Debian Linux** | `portaudio19-dev`, `alsa-utils`, `pulseaudio-utils`, `mpv`, `espeak-ng`, `dbus`, `playerctl`, `libx11-6`, `libxtst6` | `./instalar_autonomo_unoq.sh` (`apt`) | Audio USB, reproducción MP3, TTS offline, Spotify MPRIS y X11. |

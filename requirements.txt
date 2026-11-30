@@ -13,7 +13,7 @@ sounddevice>=0.4.6
 # Síntesis de Voz Neural Multilingüe (Linux Debian ARM64 / Multiplataforma)
 edge-tts>=6.1.12
 
-# Telemetría de Sistema y Red (Respaldo multiplataforma a /proc y /sys)
+# Contadores de Tráfico de Red (Respaldo multiplataforma a /proc/net/dev)
 psutil>=5.9.0
 
 # Dependencias exclusivas de Windows (se omiten automáticamente en Linux/UNO Q)
